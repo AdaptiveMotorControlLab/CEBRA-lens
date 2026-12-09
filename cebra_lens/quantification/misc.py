@@ -44,11 +44,15 @@ def _label_columns(labels) -> np.ndarray:
 
 
 def _infer_label_type(column: np.ndarray) -> str:
-    if column.dtype.kind == "b":
+    if column.dtype.kind in "bSUT":
+        return "discrete"
+    if column.dtype.kind == "O" and all(
+        isinstance(value, (str, bytes)) for value in column
+    ):
         return "discrete"
     try:
         values = column.astype(float)
-    except (TypeError, ValueError):  # strings and other categories
+    except (TypeError, ValueError):
         return "discrete"
     finite = values[np.isfinite(values)]
     return "continuous" if np.any(finite != np.round(finite)) else "discrete"
@@ -89,9 +93,7 @@ def label_types_of(
     if isinstance(label_types, str):
         label_types = [label_types] * columns.shape[1]
     label_types = list(label_types)
-    if len(label_types) != columns.shape[1] or not set(label_types) <= set(
-        LABEL_TYPES
-    ):
+    if len(label_types) != columns.shape[1] or not set(label_types) <= set(LABEL_TYPES):
         raise ValueError(
             f"label_types needs 'continuous' or 'discrete' for each of the "
             f"{columns.shape[1]} label columns, got {label_types}."
@@ -172,7 +174,15 @@ def bin_labels(
             bins = num_bins[i] or _default_num_bins(len(values))
             edges = np.linspace(np.nanmin(values), np.nanmax(values), bins + 1)
             code = np.digitize(values, edges[1:-1])  # the maximum falls in the last bin
-            names.append([f"{lo:.3g}–{hi:.3g}" for lo, hi in zip(edges, edges[1:])])
+            unique_edges, edge_indices = np.unique(edges, return_inverse=True)
+            edge_names = [f"{edge:.3g}" for edge in unique_edges]
+            if len(set(edge_names)) < len(unique_edges):
+                # Use round-trip labels so adjacent conditions cannot share a name.
+                edge_names = [
+                    repr(float(edge)).removesuffix(".0") for edge in unique_edges
+                ]
+            edge_names = [edge_names[index] for index in edge_indices]
+            names.append([f"{lo}–{hi}" for lo, hi in zip(edge_names, edge_names[1:])])
         codes.append(np.ravel(code))
 
     combinations, condition = np.unique(

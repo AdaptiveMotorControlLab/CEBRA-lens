@@ -436,7 +436,10 @@ class Distance(_BaseMetric):
             if len(repetitions) != len(self.label):
                 raise ValueError("`repetitions` needs one value per sample.")
             self.repetition_indices = [
-                [bin_idx[repetitions[bin_idx] == r] for r in np.unique(repetitions[bin_idx])]
+                [
+                    bin_idx[repetitions[bin_idx] == r]
+                    for r in np.unique(repetitions[bin_idx])
+                ]
                 for bin_idx in self.indices
             ]
             if any(len(reps) < 2 for reps in self.repetition_indices):

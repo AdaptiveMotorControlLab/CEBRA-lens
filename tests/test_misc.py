@@ -31,6 +31,17 @@ def test_discrete_labels_give_one_condition_per_value():
     assert conditions.tolist() == [1, 0, 1, 2]
 
 
+@pytest.mark.parametrize("dtype", [str, bytes, object])
+def test_numeric_strings_keep_distinct_conditions(dtype):
+    labels = np.array(["1.1", "1.10", "1.2", "1.1"], dtype=dtype)
+
+    conditions, names = bin_labels(labels)
+
+    assert label_types_of(labels) == ["discrete"]
+    assert names == [str(value) for value in labels[:3]]
+    assert conditions.tolist() == [0, 1, 2, 0]
+
+
 def test_continuous_frames_bin_into_equal_ranges():
     frames = np.tile(np.arange(900), 3)
 

@@ -82,9 +82,10 @@ def test_rdm_plot_passes_the_condition_of_each_row(mock_all, mock_corr):
     assert mock_corr.called
 
     rdm.plot({"group": [np.random.rand(12, 12)]})
-    assert mock_all.call_args.kwargs["labels"].tolist() == ["a"] * 4 + ["b"] * 4 + [
-        "c"
-    ] * 4
+    assert (
+        mock_all.call_args.kwargs["labels"].tolist()
+        == ["a"] * 4 + ["b"] * 4 + ["c"] * 4
+    )
 
 
 def test_plot_rdm_puts_one_tick_per_condition():
@@ -97,3 +98,26 @@ def test_plot_rdm_puts_one_tick_per_condition():
     assert [t.get_text() for t in ax.get_xticklabels()] == ["a", "b", "c"]
     assert ax.get_xticks().tolist() == [1.5, 5.5, 9.5]
     plt.close("all")
+
+
+def test_rdm_plot_distinguishes_close_continuous_bin_boundaries():
+    import matplotlib.pyplot as plt
+
+    labels = np.linspace(1000, 1001, 17)
+    data = np.random.default_rng(0).random((len(labels), 3))
+    rdm = cebra_lens.RDM(data, labels, num_bins=4)
+    fig, ax = plt.subplots()
+    try:
+        rdm.plot({"group": [rdm.compute(data)]}, ax=ax)
+
+        expected = [
+            "1000–1000.25",
+            "1000.25–1000.5",
+            "1000.5–1000.75",
+            "1000.75–1001",
+        ]
+        assert [tick.get_text() for tick in ax.get_xticklabels()] == expected
+        assert [tick.get_text() for tick in ax.get_yticklabels()] == expected
+        np.testing.assert_array_equal(ax.get_xticks(), [1.5, 5.5, 9.5, 13.5])
+    finally:
+        plt.close(fig)

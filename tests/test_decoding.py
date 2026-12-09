@@ -77,7 +77,9 @@ def test_label_types_override_the_inferred_type():
         emb_train, emb_test, frames_train, frames_test, label_types="continuous"
     )
 
-    assert inferred.label_types == ["classification"]  # integer frames look like classes
+    assert inferred.label_types == [
+        "classification"
+    ]  # integer frames look like classes
     assert forced.label_types == ["regression"]
     with pytest.raises(ValueError, match="label_types"):
         decoding(emb_train, emb_test, frames_train, frames_test, label_types=["frames"])
@@ -93,14 +95,35 @@ def test_label_types_override_the_inferred_type():
 
 def test_string_classes_are_decoded_and_returned_as_strings():
     rng = np.random.default_rng(0)
-    side = np.where(np.arange(260) % 2, "left", "right")
-    emb = rng.normal(size=(260, 3)) + (side == "left")[:, None] * 3
+    classes = np.where(np.arange(260) % 2, "1.1", "1.2")
+    emb = rng.normal(size=(260, 3)) + (classes == "1.1")[:, None] * 3
 
-    result = decoding(emb[:200], emb[200:], side[:200], side[200:])
+    result = decoding(emb[:200], emb[200:], classes[:200], classes[200:])
 
     assert result.label_types == ["classification"]
-    assert set(result.predictions[:, 0]) <= {"left", "right"}
+    assert set(result.predictions[:, 0]) == {"1.1", "1.2"}
     assert result.overall_score > 0.8
+
+
+def test_mixed_predictions_preserve_numeric_values():
+    rng = np.random.default_rng(0)
+    embedding = rng.normal(size=(260, 4))
+    side = np.where(embedding[:, 0] > 0, "left", "right")
+    labels = np.column_stack((side, embedding[:, 1]))
+
+    result = decoding(
+        embedding[:200],
+        embedding[200:],
+        labels[:200],
+        labels[200:],
+        label_types=["discrete", "continuous"],
+    )
+
+    assert result.label_types == ["classification", "regression"]
+    assert result.predictions.dtype == object
+    assert set(result.predictions[:, 0]) == {"left", "right"}
+    custom_error = np.median(np.abs(result.predictions[:, 1] - embedding[200:, 1]))
+    assert custom_error == pytest.approx(result.per_label_error[1])
 
 
 def test_decoding_class_output_only_true():

@@ -12,9 +12,7 @@ def test_interbin_separates_conditions():
     rng = np.random.default_rng(0)
     labels = np.repeat([0, 1], 50)
     data = rng.normal(size=(100, 4)) * 0.1 + labels[:, None]
-    near = cebra_lens.Distance(data, labels, metric="euclidean").compute(
-        _layers(data)
-    )
+    near = cebra_lens.Distance(data, labels, metric="euclidean").compute(_layers(data))
     shuffled = cebra_lens.Distance(
         data, rng.permutation(labels), metric="euclidean"
     ).compute(_layers(data))

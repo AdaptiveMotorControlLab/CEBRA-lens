@@ -68,7 +68,8 @@ def decoding(
         for all-classification targets, or None for mixed targets), per-label
         errors (median absolute error or one minus accuracy), per-label scores,
         the task of each label (``"regression"`` or ``"classification"``), and
-        the test predictions.
+        the test predictions. Predictions with heterogeneous column types use
+        an object array to preserve the values in each column.
 
     Examples
     --------
@@ -114,7 +115,10 @@ def decoding(
                 np.concatenate([train_label_i, test_label_i]), return_inverse=True
             )
             codes = np.ravel(codes).astype(np.int64)
-            train_label_i, test_label_i = codes[: len(train_label)], codes[len(train_label) :]
+            train_label_i, test_label_i = (
+                codes[: len(train_label)],
+                codes[len(train_label) :],
+            )
 
         # Choose scorer based on regression vs. classification
         scorer = make_scorer(r2_score) if is_reg[i] else make_scorer(accuracy_score)
@@ -142,6 +146,8 @@ def decoding(
             test_labels_err.append(1.0 - acc)
             test_labels_score.append(acc)
 
+    if len({column.dtype.kind for column in predictions}) > 1:
+        predictions = [column.astype(object) for column in predictions]
     predictions = np.column_stack(predictions)
     # only compute a global score if all labels use the same mode;
     # if regression + classification labels are mixed, overall score will be None
