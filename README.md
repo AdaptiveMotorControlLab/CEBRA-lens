@@ -98,19 +98,27 @@ inference.
 See the [metrics API](docs/docs/api/metrics.rst) and
 [custom metric template](docs/docs/examples/metric_template.md).
 
-![Layer-by-layer analysis of Allen visual representations](docs/docs/images/abstractfig.png)
-
 ## 📓 Example notebooks
 
-- Decode movie frames and compare representations across stimulus repetitions.
-  [Allen visual demo](demos/UsageDemoVISUAL.ipynb) · [Dataset study](https://www.nature.com/articles/s41593-019-0550-9)
-- Decode position on a linear track and compare geometry within and between
-  position bins. [Hippocampus demo](demos/UsageDemoGENERAL.ipynb) · [Dataset study](https://www.science.org/doi/full/10.1126/science.aad1935)
+### Hippocampus
+
+Decode position on a linear track and compare representations across track
+positions and running directions. [Hippocampus demo](demos/UsageDemoGENERAL.ipynb) · [Dataset study](https://www.science.org/doi/full/10.1126/science.aad1935)
+
+![Hippocampus demo summary showing embeddings, CKA, position decoding, reference RDM correlation, and within-condition distances](docs/docs/images/hippocampus-summary.png)
+
+### Allen visual cortex
+
+Decode movie frames and compare representations across movie intervals and
+stimulus repetitions. [Allen visual demo](demos/UsageDemoVISUAL.ipynb) · [Dataset study](https://www.nature.com/articles/s41593-019-0550-9)
+
+![Allen visual cortex demo summary showing embeddings, CKA, frame decoding, reference RDM correlation, and within-condition distances](docs/docs/images/allen-visual-summary.png)
 
 Both notebooks load the archived baseline and trained runs 1–4 for
-single-session and multi-session CEBRA. They fit the Unified CEBRA runs locally.
-Set `retrain = True` to fit all three model types on the notebook's training
-split. [Demo data and setup](docs/docs/repo_org.md) · [Pretrained models on Zenodo](https://zenodo.org/records/15737779)
+single-session and multi-session CEBRA. For Unified CEBRA, they use one trained
+encoder shared across all animals and one untrained control. Set
+`retrain = True` to use local fits for all three model families.
+[Demo data and setup](docs/docs/repo_org.md) · [Pretrained models on Zenodo](https://zenodo.org/records/15737779)
 
 ## Acknowledgements
 
