@@ -8,7 +8,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+    
     <title>cebra_lens.quantification.rdm_metric &#8212; CEBRA-Lens</title>
+  
+
   
   
   
@@ -34,6 +38,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css" />
     <link rel="stylesheet" type="text/css" href="../../../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-thebe.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/branding.css" />
     <link rel="stylesheet" type="text/css" href="../../../_static/design-style.4045f2051d55cab465a707391d5b2007.min.css" />
   
   <!-- Pre-loaded scripts that we'll load fully later -->
@@ -62,7 +67,7 @@ const thebe_selector_output = ".output, .cell_output"
 </script>
     <script async="async" src="../../../_static/sphinx-thebe.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/cebra_lens/quantification/rdm_metric';</script>
-    <link rel="shortcut icon" href="../../../_static/logo.jpeg"/>
+    <link rel="shortcut icon" href="../../../_static/cebra-lens.png"/>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -176,13 +181,14 @@ const thebe_selector_output = ".output, .cell_output"
         <p aria-level="2" class="caption" role="heading"><span class="caption-text">Documentation</span></p>
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../../../docs/docs/installation.html">🛠️ Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../docs/docs/usage.html">📊 Analyze a representation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../docs/docs/repo_org.html">📚 Repository organization</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples</span></p>
 <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="../../../demos/UsageDemoGENERAL.html">CEBRA-Lens Demo</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../demos/UsageDemoVISUAL.html">CEBRA-Lens Demo: 2P visual coding dataset (Allen Institute)</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../docs/docs/examples/ModelGenerator.html">Model generation for Allen Visual dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../demos/UsageDemoGENERAL.html">Demo: Hippocampus dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../demos/UsageDemoVISUAL.html">Demo: Visual coding dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../docs/docs/examples/metric_template.html">Custom metric template</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul class="nav bd-sidenav">
@@ -193,7 +199,7 @@ const thebe_selector_output = ".output, .cell_output"
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../../../docs/CONDUCT.html">Code of Conduct</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../docs/CONTRIBUTING.html">Contributing</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../docs/README.html">CEBRA-Lens jupyter-book</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../docs/README.html">Build the book locally</a></li>
 </ul>
 
     </div>
@@ -344,7 +350,7 @@ document.write(`
                 <article class="bd-article">
                   
   <h1>Source code for cebra_lens.quantification.rdm_metric</h1><div class="highlight"><pre>
-<span></span><span class="sd">&quot;&quot;&quot;All the functions relative to the Representation Dissimilarity Matrix (RDM) calculation&quot;&quot;&quot;</span>
+<span></span><span class="sd">"""All the functions relative to the Representation Dissimilarity Matrix (RDM) calculation"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Union</span>
 
@@ -358,160 +364,97 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">cebra_lens</span><span class="w"> </span><span class="kn">import</span> <span class="n">utils_plot</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">_BaseMetric</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.misc</span><span class="w"> </span><span class="kn">import</span> <span class="n">continuous_binning</span><span class="p">,</span> <span class="n">discrete_binning</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.misc</span><span class="w"> </span><span class="kn">import</span> <span class="n">_label_columns</span><span class="p">,</span> <span class="n">bin_labels</span><span class="p">,</span> <span class="n">label_types_of</span><span class="p">,</span> <span class="n">sample_conditions</span>
 
 
 <div class="viewcode-block" id="RDM"><a class="viewcode-back" href="../../../docs/docs/api/metrics.html#cebra_lens.quantification.rdm_metric.RDM">[docs]</a><span class="k">class</span><span class="w"> </span><span class="nc">RDM</span><span class="p">(</span><span class="n">_BaseMetric</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Compute the Representational Dissimilarity Matrix (RDM) for a given activation.</span>
+<span class="w">    </span><span class="sd">"""Compute the Representational Dissimilarity Matrix (RDM) for a given activation.</span>
+
+<span class="sd">    The samples are grouped into conditions by their labels, see</span>
+<span class="sd">    :func:`~cebra_lens.quantification.misc.bin_labels`, and the same number of samples is</span>
+<span class="sd">    drawn from each condition. The matrix rows are ordered by condition.</span>
 
 <span class="sd">    Attributes:</span>
 <span class="sd">        data : torch.Tensor</span>
 <span class="sd">            The data array of shape (num_samples, num_features).</span>
-<span class="sd">        label : torch.Tensor</span>
-<span class="sd">            The array of labels corresponding to the data.</span>
-<span class="sd">        is_discrete_labels : bool, optional</span>
-<span class="sd">            Whether the labels are discrete or continuous. By default, it is False, meaning the labels are continuous.</span>
-<span class="sd">        dataset_label : str, optional</span>
-<span class="sd">            The dataset type, either &#39;visual&#39; or &#39;HPC&#39;. Default is &#39;visual&#39;.</span>
+<span class="sd">        label : array-like</span>
+<span class="sd">            One row per sample, one column per label (a 1D array is one label). Several</span>
+<span class="sd">            columns define joint conditions, such as a position bin and a direction.</span>
+<span class="sd">        label_types : str or list of str, optional</span>
+<span class="sd">            ``"continuous"`` or ``"discrete"`` for each label column, or one type for all.</span>
+<span class="sd">            Inferred by default, which reads integer-valued labels as discrete.</span>
+<span class="sd">        num_bins : int or list, optional</span>
+<span class="sd">            The number of equal-width bins of each continuous column.</span>
 <span class="sd">        metric : str, optional</span>
-<span class="sd">            The distance metric to use for computing the RDMs. &#39;correlation&#39; or &#39;euclidean&#39; are supported.</span>
-<span class="sd">        bool_oracle : bool, optional</span>
-<span class="sd">            Whether to compute and compare with the Oracle RDM. Default is True.</span>
-<span class="sd">        label_ind : int, optional</span>
-<span class="sd">            The index of the label to use for the RDM calculation if there are multiple labels. If None, it will raise an error if the dataset is not HPC or visual.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">            The distance metric to use for computing the RDMs. 'correlation' or 'euclidean' are supported.</span>
+<span class="sd">        samples_per_bin : int, optional</span>
+<span class="sd">            The number of samples drawn from each condition, at most the size of the</span>
+<span class="sd">            smallest one. Default is 200.</span>
+<span class="sd">        seed : int, optional</span>
+<span class="sd">            The seed of the draw.</span>
+<span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">data</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
-        <span class="n">label</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
-        <span class="n">is_discrete_labels</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-        <span class="n">dataset_label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">metric</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;correlation&quot;</span><span class="p">,</span>
-        <span class="n">bool_oracle</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-        <span class="n">label_ind</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">label</span><span class="p">,</span>
+        <span class="n">label_types</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">num_bins</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">metric</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"correlation"</span><span class="p">,</span>
+        <span class="n">samples_per_bin</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">200</span><span class="p">,</span>
+        <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
     <span class="p">):</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="n">data</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">label</span> <span class="o">=</span> <span class="n">label</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">label_ind</span> <span class="o">=</span> <span class="n">label_ind</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span> <span class="o">=</span> <span class="n">dataset_label</span>
-        <span class="c1"># check that label is 1D if dataset_label is not HPC/visual, and the label_ind is not provided</span>
-        <span class="k">if</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">1</span>
-                <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&quot;HPC&quot;</span><span class="p">,</span> <span class="s2">&quot;visual&quot;</span><span class="p">]):</span>
-            <span class="c1"># if the dataset contains multiple labels check that if it is not HPC dataset the label_ind was given</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_ind</span> <span class="o">!=</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">label</span> <span class="o">=</span> <span class="n">label</span><span class="p">[:,</span> <span class="n">label_ind</span><span class="p">]</span>
-
-            <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span>
-                    <span class="s2">&quot;If dataset not HPC or visual and there are multiple possible labels, parameter label_ind must be provided to indicate which label will be used for the RDM calculation&quot;</span>
-                <span class="p">)</span>
-
+        <span class="bp">self</span><span class="o">.</span><span class="n">label</span> <span class="o">=</span> <span class="n">_label_columns</span><span class="p">(</span><span class="n">label</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">label_types</span> <span class="o">=</span> <span class="n">label_types_of</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="n">label_types</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">metric</span> <span class="o">=</span> <span class="n">metric</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">bool_oracle</span> <span class="o">=</span> <span class="n">bool_oracle</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">discrete</span> <span class="o">=</span> <span class="n">is_discrete_labels</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">idxs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_bins</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_define_indices</span><span class="p">()</span>
+        <span class="n">conditions</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">condition_names</span> <span class="o">=</span> <span class="n">bin_labels</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">label_types</span><span class="p">,</span> <span class="n">num_bins</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">idxs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">sample_conditions</span><span class="p">(</span><span class="n">conditions</span><span class="p">,</span> <span class="n">samples_per_bin</span><span class="p">,</span> <span class="n">seed</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">num_bins</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">condition_names</span><span class="p">)</span>
 
 <div class="viewcode-block" id="RDM.output_information"><a class="viewcode-back" href="../../../docs/docs/api/metrics.html#cebra_lens.quantification.rdm_metric.RDM.output_information">[docs]</a>    <span class="k">def</span><span class="w"> </span><span class="nf">output_information</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Outputs information about the RDM class initialization parameters.&quot;&quot;&quot;</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;RDM class initialized with the following parameters:&quot;</span><span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">bool_oracle</span><span class="p">:</span>
-            <span class="nb">print</span><span class="p">(</span>
-                <span class="s2">&quot;The chosen analysis will plot the correlation of the RDMs with the Oracle RDM.&quot;</span>
-            <span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="nb">print</span><span class="p">(</span>
-                <span class="s2">&quot;The chosen analysis will plot the RDMs, no Oracle RDM comparison.&quot;</span>
-            <span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="nb">print</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">&quot;The dataset label is not specified, the RDMs will be computed based on the label index </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">label_ind</span><span class="si">}</span><span class="s2">,</span><span class="se">\n</span><span class="s2"> this label has been noted DISCRETE = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">discrete</span><span class="si">}</span><span class="s2">.&quot;</span>
-            <span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;The dataset label is specified as: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="w">        </span><span class="sd">"""Outputs information about the RDM class initialization parameters.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        Print the settings of an existing RDM analysis.</span>
+
+<span class="sd">        .. code-block:: python</span>
+
+<span class="sd">            rdm_metric.output_information()</span>
+<span class="sd">        """</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"RDM class initialized with the following parameters:"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Label types: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">label_types</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span>
-            <span class="s2">&quot;If this is not the desired behavior, please check the parameters passed to the RDM class.&quot;</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">num_bins</span><span class="si">}</span><span class="s2"> conditions of </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">idxs</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2"> samples each: "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">condition_names</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">)</span></div>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_define_indices</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]]:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Defines the indices for the bins and repetitions based on the specified distance label.</span>
-
-<span class="sd">        Returns:</span>
-<span class="sd">            Tuple[npt.NDArray, Optional[int]]</span>
-<span class="sd">                A tuple containing:</span>
-<span class="sd">                - idxs: A 2D numpy array of shape (num_bins, num_samples) representing the indices of samples in each bin.</span>
-<span class="sd">                - num_bins: The number of bins if applicable, otherwise None.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="n">num_bins</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&quot;visual&quot;</span><span class="p">,</span> <span class="s2">&quot;HPC&quot;</span><span class="p">]:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">&quot;Dataset label </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span><span class="si">}</span><span class="s2"> is not supported. Please use &#39;visual&#39; or &#39;HPC&#39; or None for general binning.&quot;</span>
-                <span class="p">)</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">idxs</span><span class="p">,</span> <span class="n">num_bins</span> <span class="o">=</span> <span class="n">continuous_binning</span><span class="p">(</span>
-                    <span class="n">data</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">,</span>
-                    <span class="n">label</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="p">,</span>
-                    <span class="n">dataset_label</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span><span class="p">,</span>
-                    <span class="n">sample_mode</span><span class="o">=</span><span class="s2">&quot;sub_sample&quot;</span><span class="p">,</span>
-                <span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">discrete</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="s2">&quot;The &#39;discrete&#39; parameter must be specified.This parameter specifies whether the given label is discrete or continuous.&quot;</span>
-                <span class="p">)</span>
-
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">discrete</span><span class="p">:</span>
-                <span class="c1"># just detect the unique values and find the indices of the bins (each bin is a unique value)</span>
-                <span class="c1"># dataset_label is None and discrete is True</span>
-                <span class="n">idxs</span> <span class="o">=</span> <span class="n">discrete_binning</span><span class="p">(</span><span class="n">labels</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="p">)</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="c1"># dataset_label is HPC or visual/ discrete is False (dataset_label is None)</span>
-                <span class="n">idxs</span><span class="p">,</span> <span class="n">num_bins</span> <span class="o">=</span> <span class="n">continuous_binning</span><span class="p">(</span>
-                    <span class="n">data</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">,</span>
-                    <span class="n">label</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="p">,</span>
-                    <span class="n">dataset_label</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span><span class="p">,</span>
-                    <span class="n">sample_mode</span><span class="o">=</span><span class="s2">&quot;sub_sample&quot;</span><span class="p">,</span>
-                <span class="p">)</span>
-
-        <span class="k">return</span> <span class="n">idxs</span><span class="p">,</span> <span class="n">num_bins</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_row_labels</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The condition name of each matrix row."""</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">condition_names</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">idxs</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_create_oracle_rdm</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Creates the Oracle RDM for the specified dataset.</span>
+<span class="w">        </span><span class="sd">"""Creates the Oracle RDM: 0 within a condition, 1 between conditions.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            npt.NDArray</span>
-<span class="sd">                The Oracle RDM as a squareform distance matrix.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span> <span class="o">==</span> <span class="s2">&quot;visual&quot;</span><span class="p">:</span>
-            <span class="c1"># Create Oracle RDM.</span>
-            <span class="n">one_class</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="mi">200</span><span class="p">,</span> <span class="mi">200</span><span class="p">))</span>
-            <span class="n">all_classes</span> <span class="o">=</span> <span class="p">[</span><span class="n">one_class</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">30</span><span class="p">)]</span>
-            <span class="n">block_rdm_sqform</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">block_diag</span><span class="p">(</span><span class="o">*</span><span class="n">all_classes</span><span class="p">)</span>
-            <span class="n">oracle_rdm</span> <span class="o">=</span> <span class="n">squareform</span><span class="p">(</span><span class="n">block_rdm_sqform</span><span class="p">)</span>
-
-        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span> <span class="o">==</span> <span class="s2">&quot;HPC&quot;</span><span class="p">:</span>
-            <span class="n">one_class</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="mi">200</span><span class="p">,</span> <span class="mi">200</span><span class="p">))</span>
-            <span class="n">all_classes</span> <span class="o">=</span> <span class="p">[</span><span class="n">one_class</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">16</span><span class="p">)]</span>
-            <span class="n">block_rdm_sqform</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">block_diag</span><span class="p">(</span><span class="o">*</span><span class="n">all_classes</span><span class="p">)</span>
-            <span class="n">oracle_rdm</span> <span class="o">=</span> <span class="n">squareform</span><span class="p">(</span><span class="n">block_rdm_sqform</span><span class="p">)</span>
-
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">num_sample</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">idxs</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
-            <span class="n">num_bins</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">idxs</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-            <span class="n">one_class</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="n">num_sample</span><span class="p">,</span> <span class="n">num_sample</span><span class="p">))</span>
-            <span class="n">all_classes</span> <span class="o">=</span> <span class="p">[</span><span class="n">one_class</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_bins</span><span class="p">)]</span>
-            <span class="n">block_rdm_sqform</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">block_diag</span><span class="p">(</span><span class="o">*</span><span class="n">all_classes</span><span class="p">)</span>
-            <span class="n">oracle_rdm</span> <span class="o">=</span> <span class="n">squareform</span><span class="p">(</span><span class="n">block_rdm_sqform</span><span class="p">)</span>
-
-        <span class="k">return</span> <span class="n">oracle_rdm</span>
+<span class="sd">                The Oracle RDM as a condensed distance vector.</span>
+<span class="sd">        """</span>
+        <span class="n">num_sample</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">idxs</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">num_bins</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">idxs</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">one_class</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="n">num_sample</span><span class="p">,</span> <span class="n">num_sample</span><span class="p">))</span>
+        <span class="n">all_classes</span> <span class="o">=</span> <span class="p">[</span><span class="n">one_class</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_bins</span><span class="p">)]</span>
+        <span class="n">block_rdm_sqform</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">block_diag</span><span class="p">(</span><span class="o">*</span><span class="n">all_classes</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">squareform</span><span class="p">(</span><span class="n">block_rdm_sqform</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_compute_per_layer</span><span class="p">(</span>
-            <span class="bp">self</span><span class="p">,</span> <span class="n">layer_activation</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Computes the RDM for a given layer&#39;s activation.</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">layer_activation</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span> <span class="n">bool_oracle</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Computes the RDM for a given layer's activation.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            layer_activation : npt.NDArray</span>
@@ -520,14 +463,15 @@ document.write(`
 <span class="sd">        Returns:</span>
 <span class="sd">            Tuple[npt.NDArray, float]</span>
 <span class="sd">                A tuple of the computed RDM as a squareform distance matrix and the similarity score between the computed RDM and the Oracle RDM, if applicable.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="c1"># to ensure the right shape: numSamples X numNeurons</span>
-        <span class="k">if</span> <span class="n">layer_activation</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">layer_activation</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span>
+<span class="sd">        """</span>
+        <span class="c1"># Accept samples on either axis. The labels define the sample count.</span>
+        <span class="k">if</span> <span class="n">layer_activation</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="p">):</span>
             <span class="n">layer_activation</span> <span class="o">=</span> <span class="n">layer_activation</span><span class="o">.</span><span class="n">T</span>
+        <span class="k">if</span> <span class="n">layer_activation</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"RDM requires one label per activation sample."</span><span class="p">)</span>
 
-        <span class="n">rdm</span> <span class="o">=</span> <span class="n">pdist</span><span class="p">(</span><span class="n">layer_activation</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">idxs</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span> <span class="p">:],</span>
-                    <span class="n">metric</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">metric</span><span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">bool_oracle</span><span class="p">:</span>
+        <span class="n">rdm</span> <span class="o">=</span> <span class="n">pdist</span><span class="p">(</span><span class="n">layer_activation</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">idxs</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span> <span class="p">:],</span> <span class="n">metric</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">metric</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">bool_oracle</span><span class="p">:</span>
             <span class="n">oracle_rdm</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_create_oracle_rdm</span><span class="p">()</span>
             <span class="n">comparison</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">correlation</span><span class="p">(</span><span class="n">oracle_rdm</span><span class="p">,</span> <span class="n">rdm</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
@@ -538,8 +482,9 @@ document.write(`
 <div class="viewcode-block" id="RDM.compute"><a class="viewcode-back" href="../../../docs/docs/api/metrics.html#cebra_lens.quantification.rdm_metric.RDM.compute">[docs]</a>    <span class="k">def</span><span class="w"> </span><span class="nf">compute</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">activations</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">]],</span>
+        <span class="n">bool_oracle</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Computes the RDMs (Representational Dissimilarity Matrices) for each layer&#39;s activations.</span>
+<span class="w">        </span><span class="sd">"""Computes the RDMs (Representational Dissimilarity Matrices) for each layer's activations.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            activations : List[Union[float, npt.NDArray]]</span>
@@ -548,28 +493,42 @@ document.write(`
 <span class="sd">        Returns:</span>
 <span class="sd">            List[Tuple[npt.NDArray, float]]:</span>
 <span class="sd">                A list of tuples, where each tuple contains the computed RDM and the correlation score with the Oracle RDM (if applicable) for each layer of a model.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        Compute a matrix for the final embedding of a capture that includes the input.</span>
+
+<span class="sd">        .. code-block:: python</span>
+
+<span class="sd">            from cebra_lens import RDM</span>
+
+<span class="sd">            labels = captured.align(condition_labels)</span>
+<span class="sd">            metric = RDM(captured.layers["input"], labels, label_types="discrete")</span>
+<span class="sd">            matrix, oracle_score = metric.compute(captured.layers["embedding"])[0]</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span>
-                <span class="n">activations</span><span class="p">,</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span>
+            <span class="n">activations</span><span class="p">,</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span>
         <span class="p">):</span>  <span class="c1"># if only one activation is passed instead of a list of arrays</span>
             <span class="n">activations</span> <span class="o">=</span> <span class="p">[</span><span class="n">activations</span><span class="p">]</span>
 
-        <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">iterate_over_layers</span><span class="p">(</span><span class="n">activations</span><span class="p">,</span>
-                                           <span class="bp">self</span><span class="o">.</span><span class="n">_compute_per_layer</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">iterate_over_layers</span><span class="p">(</span>
+            <span class="n">activations</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_per_layer</span><span class="p">,</span> <span class="n">bool_oracle</span><span class="o">=</span><span class="n">bool_oracle</span>
+        <span class="p">)</span></div>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">__name__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="s2">&quot;rdm&quot;</span>
+        <span class="k">return</span> <span class="s2">"rdm"</span>
 
 <div class="viewcode-block" id="RDM.plot"><a class="viewcode-back" href="../../../docs/docs/api/metrics.html#cebra_lens.quantification.rdm_metric.RDM.plot">[docs]</a>    <span class="k">def</span><span class="w"> </span><span class="nf">plot</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">rdms</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">]],</span>
+        <span class="n">bool_oracle</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
         <span class="n">titles</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">cmap</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;viridis&quot;</span><span class="p">,</span>
+        <span class="n">cmap</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"viridis"</span><span class="p">,</span>
         <span class="n">figsize</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">ax</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">matplotlib</span><span class="o">.</span><span class="n">axes</span><span class="o">.</span><span class="n">Axes</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">matplotlib</span><span class="o">.</span><span class="n">figure</span><span class="o">.</span><span class="n">Figure</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Plots the RDM analysis results. If `bool_oracle` is True, it plots the correlation of the RDMs with the Oracle RDM, else it plots the RDMs in the rdms dictionary.</span>
+<span class="w">        </span><span class="sd">"""Plots the RDM analysis results. If `bool_oracle` is True, it plots the correlation of the RDMs with the Oracle RDM, else it plots the RDMs in the rdms dictionary.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            rdms : Dict[str, List[npt.NDArray]]</span>
@@ -577,27 +536,32 @@ document.write(`
 <span class="sd">            titles : List[str], optional</span>
 <span class="sd">                List of title for the RDM plots, if it is different from ordered layers.</span>
 <span class="sd">            cmap : str, optional</span>
-<span class="sd">                The colormap to be used for the plot. Default is &quot;viridis&quot;.</span>
+<span class="sd">                The colormap to be used for the plot. Default is "viridis".</span>
 <span class="sd">            figsize : tuple, optional</span>
 <span class="sd">                The size of the figure for the plot. Default is None, which uses the default size.</span>
 <span class="sd">            ax : Optional[matplotlib.axes.Axes], optional</span>
 <span class="sd">                The axes on which to plot the RDMs. If None, a new figure and axes will be created. Default is None.</span>
-<span class="sd">        </span>
+
 <span class="sd">        Returns:</span>
 <span class="sd">            matplotlib.figure.Figure</span>
 <span class="sd">                The figure containing the plotted RDMs.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">bool_oracle</span><span class="p">:</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        Plot a grouped result computed with the same RDM instance.</span>
+
+<span class="sd">        .. code-block:: python</span>
+
+<span class="sd">            rdm_metric.plot({"trained": [layer_rdms]})</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">bool_oracle</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">utils_plot</span><span class="o">.</span><span class="n">plot_rdm_correlation</span><span class="p">(</span><span class="n">rdms</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">utils_plot</span><span class="o">.</span><span class="n">plot_rdm_all</span><span class="p">(</span>
                 <span class="n">rdms</span><span class="o">=</span><span class="n">rdms</span><span class="p">,</span>
-                <span class="n">labels</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="p">,</span>
-                <span class="n">num_bins</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">num_bins</span><span class="p">,</span>
-                <span class="n">discrete</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">discrete</span><span class="p">,</span>
+                <span class="n">labels</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_row_labels</span><span class="p">(),</span>
                 <span class="n">titles</span><span class="o">=</span><span class="n">titles</span><span class="p">,</span>
                 <span class="n">metric</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">metric</span><span class="p">,</span>
-                <span class="n">dataset_label</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span><span class="p">,</span>
                 <span class="n">cmap</span><span class="o">=</span><span class="n">cmap</span><span class="p">,</span>
                 <span class="n">figsize</span><span class="o">=</span><span class="n">figsize</span><span class="p">,</span>
                 <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span>

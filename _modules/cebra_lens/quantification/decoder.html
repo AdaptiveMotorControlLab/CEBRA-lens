@@ -8,7 +8,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+    
     <title>cebra_lens.quantification.decoder &#8212; CEBRA-Lens</title>
+  
+
   
   
   
@@ -34,6 +38,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css" />
     <link rel="stylesheet" type="text/css" href="../../../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-thebe.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/branding.css" />
     <link rel="stylesheet" type="text/css" href="../../../_static/design-style.4045f2051d55cab465a707391d5b2007.min.css" />
   
   <!-- Pre-loaded scripts that we'll load fully later -->
@@ -62,7 +67,7 @@ const thebe_selector_output = ".output, .cell_output"
 </script>
     <script async="async" src="../../../_static/sphinx-thebe.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/cebra_lens/quantification/decoder';</script>
-    <link rel="shortcut icon" href="../../../_static/logo.jpeg"/>
+    <link rel="shortcut icon" href="../../../_static/cebra-lens.png"/>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -176,13 +181,14 @@ const thebe_selector_output = ".output, .cell_output"
         <p aria-level="2" class="caption" role="heading"><span class="caption-text">Documentation</span></p>
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../../../docs/docs/installation.html">🛠️ Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../docs/docs/usage.html">📊 Analyze a representation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../docs/docs/repo_org.html">📚 Repository organization</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples</span></p>
 <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="../../../demos/UsageDemoGENERAL.html">CEBRA-Lens Demo</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../demos/UsageDemoVISUAL.html">CEBRA-Lens Demo: 2P visual coding dataset (Allen Institute)</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../docs/docs/examples/ModelGenerator.html">Model generation for Allen Visual dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../demos/UsageDemoGENERAL.html">Demo: Hippocampus dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../demos/UsageDemoVISUAL.html">Demo: Visual coding dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../docs/docs/examples/metric_template.html">Custom metric template</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul class="nav bd-sidenav">
@@ -193,7 +199,7 @@ const thebe_selector_output = ".output, .cell_output"
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../../../docs/CONDUCT.html">Code of Conduct</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../docs/CONTRIBUTING.html">Contributing</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../docs/README.html">CEBRA-Lens jupyter-book</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../docs/README.html">Build the book locally</a></li>
 </ul>
 
     </div>
@@ -344,120 +350,203 @@ document.write(`
                 <article class="bd-article">
                   
   <h1>Source code for cebra_lens.quantification.decoder</h1><div class="highlight"><pre>
-<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Type</span>
+<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">NamedTuple</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Type</span><span class="p">,</span> <span class="n">Union</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">cebra</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">npt</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">sklearn.metrics</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pt</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">torch.nn</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nn</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">accuracy_score</span><span class="p">,</span>
+    <span class="n">make_scorer</span><span class="p">,</span>
+    <span class="n">median_absolute_error</span><span class="p">,</span>
+    <span class="n">r2_score</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.model_selection</span><span class="w"> </span><span class="kn">import</span> <span class="n">GridSearchCV</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">cebra_lens</span><span class="w"> </span><span class="kn">import</span> <span class="n">utils_plot</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cebra_lens</span><span class="w"> </span><span class="kn">import</span> <span class="n">utils_plot</span><span class="p">,</span> <span class="n">utils_wrapper</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">..activations</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_activations_model</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">..utils_allen</span><span class="w"> </span><span class="kn">import</span> <span class="n">decoding_frames</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">..utils_hpc</span><span class="w"> </span><span class="kn">import</span> <span class="n">decoding_pos_dir</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">_BaseMetric</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.misc</span><span class="w"> </span><span class="kn">import</span> <span class="n">label_types_of</span>
+
+<span class="c1"># NOTE(eloise): resampling, subsampling and supervised model architecture is still not supported</span>
+<span class="c1">#              checked via '''supported_model_architectures()''' function.</span>
+
+
+<div class="viewcode-block" id="DecodeResult"><a class="viewcode-back" href="../../../docs/docs/api/metrics.html#cebra_lens.quantification.decoder.DecodeResult">[docs]</a><span class="k">class</span><span class="w"> </span><span class="nc">DecodeResult</span><span class="p">(</span><span class="n">NamedTuple</span><span class="p">):</span>
+    <span class="n">overall_score</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">per_label_error</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
+    <span class="n">per_label_score</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
+    <span class="n">label_types</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>  <span class="c1"># for each label either regression or classification</span>
+    <span class="n">predictions</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># (n_test, n_labels), for custom scores</span></div>
 
 
 <div class="viewcode-block" id="decoding"><a class="viewcode-back" href="../../../docs/docs/api/metrics.html#cebra_lens.quantification.decoder.decoding">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">decoding</span><span class="p">(</span>
     <span class="n">embedding_train</span><span class="p">:</span> <span class="n">pt</span><span class="o">.</span><span class="n">tensor</span><span class="p">,</span>
     <span class="n">embedding_test</span><span class="p">:</span> <span class="n">pt</span><span class="o">.</span><span class="n">tensor</span><span class="p">,</span>
-    <span class="n">label_train</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span>
-    <span class="n">label_test</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="nb">list</span><span class="p">,</span> <span class="nb">list</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Function to decode the embeddings using KNNDecoder from CEBRA. </span>
-<span class="sd">    </span>
-<span class="sd">    The decoding scores are returned in the form of average $R^2$ score </span>
-<span class="sd">    across all labels, $R^2$ scores per label and error per label.</span>
+    <span class="n">train_label</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span>
+    <span class="n">test_label</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span>
+    <span class="n">label_types</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DecodeResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Decode embeddings with a KNN hyperparameter search for each label.</span>
 
-<span class="sd">    Args:</span>
-<span class="sd">        embedding_train : pt.tensor</span>
-<span class="sd">            The part of the output embedding to use as training for the decoding.</span>
-<span class="sd">        embedding_test : pt.tensor</span>
-<span class="sd">            The part of the output embedding to use as testing for the decoding.</span>
-<span class="sd">        label_train : npt.NDArray</span>
-<span class="sd">            The true labels corresponding to the training data.</span>
-<span class="sd">        label_test : npt.NDArray</span>
-<span class="sd">            The true labels corresponding to the validation data.</span>
+<span class="sd">    Each column of the labels is one target. The search scores regression</span>
+<span class="sd">    targets using R² and classification targets using accuracy.</span>
 
-<span class="sd">    Returns:</span>
-<span class="sd">        Tuple[np.float64, list, list]</span>
-<span class="sd">            A tuple containing the overall test score (R^2), a list of median errors for each label, and a list of R^2 scores for each label.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">try</span><span class="p">:</span>
-        <span class="n">num_labels</span> <span class="o">=</span> <span class="n">label_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
-    <span class="k">except</span><span class="p">:</span>
-        <span class="n">num_labels</span> <span class="o">=</span> <span class="mi">1</span>
-        <span class="n">label_train</span> <span class="o">=</span> <span class="n">label_train</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-        <span class="n">label_test</span> <span class="o">=</span> <span class="n">label_test</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    embedding_train : torch.Tensor</span>
+<span class="sd">        Embeddings used to train the decoder.</span>
+<span class="sd">    embedding_test : torch.Tensor</span>
+<span class="sd">        Embeddings used to evaluate the decoder.</span>
+<span class="sd">    train_label : numpy.ndarray</span>
+<span class="sd">        Labels corresponding to the training embeddings.</span>
+<span class="sd">    test_label : numpy.ndarray</span>
+<span class="sd">        Labels corresponding to the test embeddings.</span>
+<span class="sd">    label_types : str or list of str, optional</span>
+<span class="sd">        ``"continuous"`` (decoded by regression) or ``"discrete"`` (decoded by</span>
+<span class="sd">        classification) for each label column, or one type for all. Inferred by</span>
+<span class="sd">        default, which reads any integer-valued column, such as frame indices,</span>
+<span class="sd">        as discrete, so pass ``"continuous"`` for those.</span>
 
-    <span class="c1"># resampling, subsampling and supervised model architecture is still not supported</span>
-    <span class="c1"># checked via &#39;&#39;&#39;supported_model_architectures()&#39;&#39;&#39; function</span>
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    DecodeResult</span>
+<span class="sd">        Contains the overall score (R² for all-regression targets, accuracy</span>
+<span class="sd">        for all-classification targets, or None for mixed targets), per-label</span>
+<span class="sd">        errors (median absolute error or one minus accuracy), per-label scores,</span>
+<span class="sd">        the task of each label (``"regression"`` or ``"classification"``), and</span>
+<span class="sd">        the test predictions. Predictions with heterogeneous column types use</span>
+<span class="sd">        an object array to preserve the values in each column.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    Evaluate how well embeddings predict a continuous target on held-out data.</span>
+
+<span class="sd">    .. code-block:: python</span>
+
+<span class="sd">        from cebra_lens import decoding</span>
+
+<span class="sd">        result = decoding(train_capture.layers["embedding"],</span>
+<span class="sd">                          test_capture.layers["embedding"],</span>
+<span class="sd">                          train_capture.align(train_targets),</span>
+<span class="sd">                          test_capture.align(test_targets))</span>
+<span class="sd">        score = result.per_label_score[0]</span>
+<span class="sd">    """</span>
+    <span class="n">train_label</span> <span class="o">=</span> <span class="n">_as_numpy</span><span class="p">(</span><span class="n">train_label</span><span class="p">)</span>
+    <span class="n">test_label</span> <span class="o">=</span> <span class="n">_as_numpy</span><span class="p">(</span><span class="n">test_label</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">train_label</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">train_label</span> <span class="o">=</span> <span class="n">train_label</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">test_label</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">test_label</span> <span class="o">=</span> <span class="n">test_label</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="n">num_labels</span> <span class="o">=</span> <span class="n">train_label</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="c1"># A continuous label is decoded by regression, a discrete one by classification.</span>
+    <span class="n">is_reg</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span> <span class="o">==</span> <span class="s2">"continuous"</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">label_types_of</span><span class="p">(</span><span class="n">train_label</span><span class="p">,</span> <span class="n">label_types</span><span class="p">)]</span>
+    <span class="n">label_types</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"regression"</span> <span class="k">if</span> <span class="n">reg</span> <span class="k">else</span> <span class="s2">"classification"</span> <span class="k">for</span> <span class="n">reg</span> <span class="ow">in</span> <span class="n">is_reg</span><span class="p">]</span>
 
     <span class="c1"># for each label find another K</span>
-    <span class="n">predictions</span><span class="p">,</span> <span class="n">labels_test_err</span><span class="p">,</span> <span class="n">labels_test_score</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="n">candidates</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">11</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="n">param_grid</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"n_neighbors"</span><span class="p">:</span> <span class="n">candidates</span><span class="p">[</span><span class="n">candidates</span> <span class="o">&lt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">train_label</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span><span class="p">]}</span>
+
+    <span class="n">predictions</span><span class="p">,</span> <span class="n">targets</span><span class="p">,</span> <span class="n">coded</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="n">test_labels_err</span><span class="p">,</span> <span class="n">test_labels_score</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_labels</span><span class="p">):</span>
-        <span class="n">params</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">power</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
-        <span class="n">errs</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">params</span><span class="p">:</span>
-            <span class="n">train_decoder</span> <span class="o">=</span> <span class="n">cebra</span><span class="o">.</span><span class="n">KNNDecoder</span><span class="p">(</span><span class="n">n_neighbors</span><span class="o">=</span><span class="n">n</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s2">&quot;cosine&quot;</span><span class="p">)</span>
-            <span class="n">train_valid_idx</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">embedding_train</span><span class="p">)</span> <span class="o">/</span> <span class="mi">9</span> <span class="o">*</span> <span class="mi">8</span><span class="p">)</span>
-            <span class="n">train_decoder</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">embedding_train</span><span class="p">[:</span><span class="n">train_valid_idx</span><span class="p">],</span>
-                              <span class="n">label_train</span><span class="p">[:</span><span class="n">train_valid_idx</span><span class="p">,</span> <span class="n">i</span><span class="p">])</span>
-            <span class="n">pred</span> <span class="o">=</span> <span class="n">train_decoder</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">embedding_train</span><span class="p">[</span><span class="n">train_valid_idx</span><span class="p">:])</span>
-            <span class="n">err</span> <span class="o">=</span> <span class="n">label_train</span><span class="p">[</span><span class="n">train_valid_idx</span><span class="p">:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">-</span> <span class="n">pred</span>
-            <span class="n">errs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">err</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+        <span class="n">train_label_i</span> <span class="o">=</span> <span class="n">train_label</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span>
+        <span class="n">test_label_i</span> <span class="o">=</span> <span class="n">test_label</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span>
 
-        <span class="n">test_decoder</span> <span class="o">=</span> <span class="n">cebra</span><span class="o">.</span><span class="n">KNNDecoder</span><span class="p">(</span><span class="n">n_neighbors</span><span class="o">=</span><span class="n">params</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">errs</span><span class="p">)],</span>
-                                        <span class="n">metric</span><span class="o">=</span><span class="s2">&quot;cosine&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">is_reg</span><span class="p">[</span><span class="n">i</span><span class="p">]:</span>
+            <span class="n">train_label_i</span> <span class="o">=</span> <span class="n">train_label_i</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+            <span class="n">test_label_i</span> <span class="o">=</span> <span class="n">test_label_i</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># Class indices, so KNNDecoder classifies any labels, strings included.</span>
+            <span class="n">classes</span><span class="p">,</span> <span class="n">codes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">train_label_i</span><span class="p">,</span> <span class="n">test_label_i</span><span class="p">]),</span> <span class="n">return_inverse</span><span class="o">=</span><span class="kc">True</span>
+            <span class="p">)</span>
+            <span class="n">codes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">codes</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+            <span class="n">train_label_i</span><span class="p">,</span> <span class="n">test_label_i</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">codes</span><span class="p">[:</span> <span class="nb">len</span><span class="p">(</span><span class="n">train_label</span><span class="p">)],</span>
+                <span class="n">codes</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">train_label</span><span class="p">)</span> <span class="p">:],</span>
+            <span class="p">)</span>
 
-        <span class="n">test_decoder</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">embedding_train</span><span class="p">,</span> <span class="n">label_train</span><span class="p">[:,</span> <span class="n">i</span><span class="p">])</span>
-        <span class="n">label_pred</span> <span class="o">=</span> <span class="n">test_decoder</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">embedding_test</span><span class="p">)</span>
+        <span class="c1"># Choose scorer based on regression vs. classification</span>
+        <span class="n">scorer</span> <span class="o">=</span> <span class="n">make_scorer</span><span class="p">(</span><span class="n">r2_score</span><span class="p">)</span> <span class="k">if</span> <span class="n">is_reg</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">else</span> <span class="n">make_scorer</span><span class="p">(</span><span class="n">accuracy_score</span><span class="p">)</span>
 
-        <span class="n">predictions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">label_pred</span><span class="p">)</span>
-        <span class="n">label_test_err</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">label_pred</span> <span class="o">-</span> <span class="n">label_test</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]))</span>
-        <span class="n">labels_test_err</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">label_test_err</span><span class="p">)</span>
-        <span class="n">label_test_score</span> <span class="o">=</span> <span class="n">sklearn</span><span class="o">.</span><span class="n">metrics</span><span class="o">.</span><span class="n">r2_score</span><span class="p">(</span><span class="n">label_test</span><span class="p">[:,</span> <span class="n">i</span><span class="p">],</span>
-                                                    <span class="n">label_pred</span><span class="p">)</span>
-        <span class="n">labels_test_score</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">label_test_score</span><span class="p">)</span>
+        <span class="n">gs</span> <span class="o">=</span> <span class="n">GridSearchCV</span><span class="p">(</span>
+            <span class="n">cebra</span><span class="o">.</span><span class="n">KNNDecoder</span><span class="p">(</span><span class="n">metric</span><span class="o">=</span><span class="s2">"cosine"</span><span class="p">),</span>
+            <span class="n">param_grid</span><span class="o">=</span><span class="n">param_grid</span><span class="p">,</span>
+            <span class="n">scoring</span><span class="o">=</span><span class="n">scorer</span><span class="p">,</span>
+            <span class="n">cv</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+        <span class="p">)</span>
 
-    <span class="c1"># transform it into an appropriate shape</span>
-    <span class="n">predictions</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">predictions</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-    <span class="c1"># difference between classification error and regression error -&gt; here we are only taking into account regression style labels</span>
+        <span class="n">gs</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">embedding_train</span><span class="p">,</span> <span class="n">train_label_i</span><span class="p">)</span>
+        <span class="n">pred_label</span> <span class="o">=</span> <span class="n">gs</span><span class="o">.</span><span class="n">best_estimator_</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">embedding_test</span><span class="p">)</span>
 
-    <span class="n">test_score</span> <span class="o">=</span> <span class="n">sklearn</span><span class="o">.</span><span class="n">metrics</span><span class="o">.</span><span class="n">r2_score</span><span class="p">(</span><span class="n">label_test</span><span class="p">,</span> <span class="n">predictions</span><span class="p">)</span>
+        <span class="n">targets</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">test_label_i</span><span class="p">)</span>
+        <span class="n">coded</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pred_label</span><span class="p">)</span>
+        <span class="n">predictions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pred_label</span> <span class="k">if</span> <span class="n">is_reg</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">else</span> <span class="n">classes</span><span class="p">[</span><span class="n">pred_label</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">is_reg</span><span class="p">[</span><span class="n">i</span><span class="p">]:</span>
+            <span class="n">test_labels_err</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">median_absolute_error</span><span class="p">(</span><span class="n">test_label_i</span><span class="p">,</span> <span class="n">pred_label</span><span class="p">))</span>
+            <span class="n">test_labels_score</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">r2_score</span><span class="p">(</span><span class="n">test_label_i</span><span class="p">,</span> <span class="n">pred_label</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># Class labels are categorical, so “prediction – true_label” has no meaningful numeric distance.</span>
+            <span class="c1"># Instead, use misclassification rate (1 – accuracy) as the error for classification tasks.</span>
+            <span class="n">acc</span> <span class="o">=</span> <span class="n">accuracy_score</span><span class="p">(</span><span class="n">test_label_i</span><span class="p">,</span> <span class="n">pred_label</span><span class="p">)</span>
+            <span class="n">test_labels_err</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">acc</span><span class="p">)</span>
+            <span class="n">test_labels_score</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">acc</span><span class="p">)</span>
 
-    <span class="c1"># always plot the test_score in R2 for overall labels, if wanted you can choose a label and plot its error, but I need to add a parameter</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">({</span><span class="n">column</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">predictions</span><span class="p">})</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">predictions</span> <span class="o">=</span> <span class="p">[</span><span class="n">column</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">object</span><span class="p">)</span> <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">predictions</span><span class="p">]</span>
+    <span class="n">predictions</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">(</span><span class="n">predictions</span><span class="p">)</span>
+    <span class="c1"># only compute a global score if all labels use the same mode;</span>
+    <span class="c1"># if regression + classification labels are mixed, overall score will be None</span>
+    <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">is_reg</span><span class="p">):</span>
+        <span class="n">test_score</span> <span class="o">=</span> <span class="n">r2_score</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">(</span><span class="n">targets</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">(</span><span class="n">coded</span><span class="p">))</span>
+    <span class="k">elif</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">is_reg</span><span class="p">):</span>
+        <span class="n">test_score</span> <span class="o">=</span> <span class="n">accuracy_score</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">targets</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">coded</span><span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">test_score</span> <span class="o">=</span> <span class="kc">None</span>
 
-    <span class="k">return</span> <span class="n">test_score</span><span class="p">,</span> <span class="n">labels_test_err</span><span class="p">,</span> <span class="n">labels_test_score</span></div>
+    <span class="k">return</span> <span class="n">DecodeResult</span><span class="p">(</span>
+        <span class="n">overall_score</span><span class="o">=</span><span class="n">test_score</span><span class="p">,</span>
+        <span class="n">per_label_error</span><span class="o">=</span><span class="n">test_labels_err</span><span class="p">,</span>
+        <span class="n">per_label_score</span><span class="o">=</span><span class="n">test_labels_score</span><span class="p">,</span>
+        <span class="n">label_types</span><span class="o">=</span><span class="n">label_types</span><span class="p">,</span>
+        <span class="n">predictions</span><span class="o">=</span><span class="n">predictions</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_as_numpy</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">is_tensor</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="Decoding"><a class="viewcode-back" href="../../../docs/docs/api/metrics.html#cebra_lens.quantification.decoder.Decoding">[docs]</a><span class="k">class</span><span class="w"> </span><span class="nc">Decoding</span><span class="p">(</span><span class="n">_BaseMetric</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Decoding class for decoding neural data by layer using a given CEBRA model.</span>
 
 <span class="sd">    Attributes:</span>
 <span class="sd">        train_data : torch.Tensor</span>
 <span class="sd">            The training data used for model transformation.</span>
 <span class="sd">        train_label : npt.NDArray</span>
-<span class="sd">            The true labels corresponding to the training data.</span>
+<span class="sd">            Training targets. For unified solvers, pass one array per session.</span>
 <span class="sd">        test_data : torch.Tensor</span>
 <span class="sd">            The validation data used for testing the model.</span>
 <span class="sd">        test_label : npt.NDArray</span>
-<span class="sd">            The true labels corresponding to the validation data.</span>
+<span class="sd">            Test targets. For unified solvers, pass one array per session.</span>
 <span class="sd">        session_id : int, optional</span>
 <span class="sd">            The session ID for multi-session models. For single-session no need to input it.</span>
-<span class="sd">        dataset_label : str, optional</span>
-<span class="sd">            The type of dataset being used for decoding.</span>
+<span class="sd">        label_types : str or list of str, optional</span>
+<span class="sd">            ``"continuous"`` or ``"discrete"`` for each label column, see :func:`decoding`.</span>
 <span class="sd">        layer_type : Type[nn.Module]</span>
 <span class="sd">            The type of layer to extract activations from. Defaults to None, meaning activations will be extracted from all layers.</span>
-<span class="sd">        output_only: bool</span>
-<span class="sd">            A bool which defines whether to calculation decoding scores for the activations layers of a model, or for the embeddings of the model. Default: True.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">        train_alignment_labels, test_alignment_labels : list of arrays, optional</span>
+<span class="sd">            Auxiliary variables used by unified solvers to align sessions before decoding.</span>
+<span class="sd">            Defaults to the corresponding decoding labels. Supply separate alignment</span>
+<span class="sd">            variables when evaluating prediction of targets unavailable at inference.</span>
+<span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
@@ -466,9 +555,11 @@ document.write(`
         <span class="n">test_data</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
         <span class="n">test_label</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span>
         <span class="n">session_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-        <span class="n">dataset_label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">label_types</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">layer_type</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Type</span><span class="p">[</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">]]</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Conv1d</span><span class="p">,</span>
-        <span class="n">output_only</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">train_alignment_labels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">test_alignment_labels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="p">):</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">train_label</span> <span class="o">=</span> <span class="n">train_label</span>
@@ -476,248 +567,237 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">test_label</span> <span class="o">=</span> <span class="n">test_label</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">test_data</span> <span class="o">=</span> <span class="n">test_data</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">session_id</span> <span class="o">=</span> <span class="n">session_id</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span> <span class="o">=</span> <span class="n">dataset_label</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">label_types</span> <span class="o">=</span> <span class="n">label_types</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">layer_type</span> <span class="o">=</span> <span class="n">layer_type</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">output_only</span> <span class="o">=</span> <span class="n">output_only</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">train_alignment_labels</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">train_label</span> <span class="k">if</span> <span class="n">train_alignment_labels</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">train_alignment_labels</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">test_alignment_labels</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">test_label</span> <span class="k">if</span> <span class="n">test_alignment_labels</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">test_alignment_labels</span>
+        <span class="p">)</span>
 
 <div class="viewcode-block" id="Decoding.output_information"><a class="viewcode-back" href="../../../docs/docs/api/metrics.html#cebra_lens.quantification.decoder.Decoding.output_information">[docs]</a>    <span class="k">def</span><span class="w"> </span><span class="nf">output_information</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Print the settings of an existing decoding analysis.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        .. code-block:: python</span>
+
+<span class="sd">            decoder.output_information()</span>
+<span class="sd">        """</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"The decoding analysis initialized with the following parameters:"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Session ID: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">session_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Label types: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">label_types</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'inferred'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Layer type: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">layer_type</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="c1"># print(f"Output only: {self.output_only}")</span>
+        <span class="c1"># if self.output_only:</span>
+        <span class="c1">#    print(</span>
+        <span class="c1">#        "The decoding analysis will only compute the decoding scores for the output embeddings of the model and plot them."</span>
+        <span class="c1">#    )</span>
+        <span class="c1"># else:</span>
+        <span class="c1">#     print(</span>
+        <span class="c1">#         "The decoding analysis will compute the decoding scores for the activations of the model and plot them across layers."</span>
+        <span class="c1">#     )</span>
         <span class="nb">print</span><span class="p">(</span>
-            <span class="s2">&quot;The decoding analysis initialized with the following parameters:&quot;</span><span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Session ID: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">session_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Dataset label: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Layer type: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">layer_type</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Output only: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">output_only</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">output_only</span><span class="p">:</span>
-            <span class="nb">print</span><span class="p">(</span>
-                <span class="s2">&quot;The decoding analysis will only compute the decoding scores for the output embeddings of the model and plot them.&quot;</span>
-            <span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="nb">print</span><span class="p">(</span>
-                <span class="s2">&quot;The decoding analysis will compute the decoding scores for the activations of the model and plot them across layers.&quot;</span>
-            <span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span>
-            <span class="s2">&quot;If you want to change the parameters, please re-initialize the class with the new parameters or if you want to change the output_only parameter, call the compute_metric function with the output_only parameter set to True or False.&quot;</span>
+            <span class="s2">"If you want to change the parameters, please re-initialize the class with the new parameters "</span><span class="p">,</span>
+            <span class="s2">"or if you want to change the output_only parameter, call the compute_metric function with the "</span><span class="p">,</span>
+            <span class="s2">"output_only parameter set to True or False."</span><span class="p">,</span>
         <span class="p">)</span></div>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_decode</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">embedding_train</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span>
-        <span class="n">label_train</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span>
+        <span class="n">train_label</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span>
         <span class="n">embedding_test</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span>
-        <span class="n">label_test</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span>
-        <span class="n">dataset_label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Decode a model by choosing the appropriate function base on the dataset.</span>
-<span class="sd">        </span>
-<span class="sd">        Note: </span>
-<span class="sd">            Currently compatible with multi-session and single-session data only.</span>
-
-<span class="sd">        Args: </span>
-<span class="sd">            embedding_train : npt.NDArray</span>
-<span class="sd">                The part of the output embedding to use as training for the decoding.</span>
-<span class="sd">            train_label : npt.NDArray</span>
-<span class="sd">                The true labels corresponding to the training data.</span>
-<span class="sd">            embedding_test : npt.NDArray</span>
-<span class="sd">                The part of the output embedding to use as testing for the decoding.</span>
-<span class="sd">            test_label : npt.NDArray</span>
-<span class="sd">                The true labels corresponding to the validation data.</span>
-<span class="sd">            dataset_label : str, optional</span>
-<span class="sd">                The type of dataset being used for decoding.</span>
-
-<span class="sd">        Returns:</span>
-<span class="sd">            npt.NDArray</span>
-<span class="sd">                Array containing the decoding results based on the given embeddings and labels. Has different structure depending on the dataset used: e.g. 1D array of structure test_score, pos_test_err, pos_test_score for HPC dataset, or test_score, test_err, test_acc for Allen visual dataset.</span>
-
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">if</span> <span class="p">(</span><span class="n">embedding_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-                <span class="o">&lt;</span> <span class="n">embedding_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>  <span class="c1"># should be samples X neurons</span>
+        <span class="n">test_label</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DecodeResult</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Decode one pair of train and test embeddings with :func:`decoding`, transposing</span>
+<span class="sd">        embeddings stored as (features, samples)."""</span>
+        <span class="n">train_label</span><span class="p">,</span> <span class="n">test_label</span> <span class="o">=</span> <span class="n">_as_numpy</span><span class="p">(</span><span class="n">train_label</span><span class="p">),</span> <span class="n">_as_numpy</span><span class="p">(</span><span class="n">test_label</span><span class="p">)</span>
+        <span class="n">embedding_train</span> <span class="o">=</span> <span class="n">_as_numpy</span><span class="p">(</span><span class="n">embedding_train</span><span class="p">)</span>
+        <span class="n">embedding_test</span> <span class="o">=</span> <span class="n">_as_numpy</span><span class="p">(</span><span class="n">embedding_test</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">embedding_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">train_label</span><span class="p">)</span> <span class="o">==</span> <span class="n">embedding_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span>
             <span class="n">embedding_train</span> <span class="o">=</span> <span class="n">embedding_train</span><span class="o">.</span><span class="n">T</span>
-        <span class="k">if</span> <span class="p">(</span><span class="n">embedding_test</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-                <span class="o">&lt;</span> <span class="n">embedding_test</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>  <span class="c1"># should be samples X neurons</span>
+        <span class="k">if</span> <span class="n">embedding_test</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">test_label</span><span class="p">)</span> <span class="o">==</span> <span class="n">embedding_test</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span>
             <span class="n">embedding_test</span> <span class="o">=</span> <span class="n">embedding_test</span><span class="o">.</span><span class="n">T</span>
-
-        <span class="k">if</span> <span class="n">dataset_label</span> <span class="o">==</span> <span class="s2">&quot;visual&quot;</span><span class="p">:</span>
-
-            <span class="n">results</span> <span class="o">=</span> <span class="n">decoding_frames</span><span class="p">(</span>
-                <span class="n">embedding_train</span><span class="o">=</span><span class="n">embedding_train</span><span class="p">,</span>
-                <span class="n">label_train</span><span class="o">=</span><span class="n">label_train</span><span class="p">,</span>
-                <span class="n">embedding_test</span><span class="o">=</span><span class="n">embedding_test</span><span class="p">,</span>
-                <span class="n">label_test</span><span class="o">=</span><span class="n">label_test</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="k">elif</span> <span class="n">dataset_label</span> <span class="o">==</span> <span class="s2">&quot;HPC&quot;</span><span class="p">:</span>
-            <span class="n">results</span> <span class="o">=</span> <span class="n">decoding_pos_dir</span><span class="p">(</span>
-                <span class="n">embedding_train</span><span class="o">=</span><span class="n">embedding_train</span><span class="p">,</span>
-                <span class="n">label_train</span><span class="o">=</span><span class="n">label_train</span><span class="p">,</span>
-                <span class="n">embedding_test</span><span class="o">=</span><span class="n">embedding_test</span><span class="p">,</span>
-                <span class="n">label_test</span><span class="o">=</span><span class="n">label_test</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">results</span> <span class="o">=</span> <span class="n">decoding</span><span class="p">(</span>
-                <span class="n">embedding_train</span><span class="o">=</span><span class="n">embedding_train</span><span class="p">,</span>
-                <span class="n">label_train</span><span class="o">=</span><span class="n">label_train</span><span class="p">,</span>
-                <span class="n">embedding_test</span><span class="o">=</span><span class="n">embedding_test</span><span class="p">,</span>
-                <span class="n">label_test</span><span class="o">=</span><span class="n">label_test</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="k">return</span> <span class="n">results</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">embedding_train</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">train_label</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">embedding_test</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span>
+            <span class="n">test_label</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Decoding requires one target row per embedding row."</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">decoding</span><span class="p">(</span>
+            <span class="n">embedding_train</span><span class="o">=</span><span class="n">embedding_train</span><span class="p">,</span>
+            <span class="n">embedding_test</span><span class="o">=</span><span class="n">embedding_test</span><span class="p">,</span>
+            <span class="n">train_label</span><span class="o">=</span><span class="n">train_label</span><span class="p">,</span>
+            <span class="n">test_label</span><span class="o">=</span><span class="n">test_label</span><span class="p">,</span>
+            <span class="n">label_types</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">label_types</span><span class="p">,</span>
+        <span class="p">)</span>
 
 <div class="viewcode-block" id="Decoding.compute"><a class="viewcode-back" href="../../../docs/docs/api/metrics.html#cebra_lens.quantification.decoder.Decoding.compute">[docs]</a>    <span class="k">def</span><span class="w"> </span><span class="nf">compute</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">model</span><span class="p">:</span> <span class="n">cebra</span><span class="o">.</span><span class="n">integrations</span><span class="o">.</span><span class="n">sklearn</span><span class="o">.</span><span class="n">cebra</span><span class="o">.</span><span class="n">CEBRA</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Decode neural data by layer using a given CEBRA model.</span>
+        <span class="n">output_only</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">DecodeResult</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Decode neural data by layer using a given CEBRA model.</span>
 
 <span class="sd">        Args:</span>
-<span class="sd">            model : cebra.integrations.sklearn.cebra.CEBRA</span>
-<span class="sd">                The CEBRA model that will be used to transform the data (either multi-session or single-session model for now).</span>
+<span class="sd">            model : CEBRA estimator or solver</span>
+<span class="sd">                The fitted model used to transform the data.</span>
+<span class="sd">            output_only: bool</span>
+<span class="sd">                A bool which defines whether to calculation decoding scores for the activations layers of a model, or for the</span>
+<span class="sd">                embeddings of the model. Default: True.</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            npt.NDArray</span>
-<span class="sd">                A numpy array containing the decoding results for each layer and the neural input baseline.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="n">transform_kwargs</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">output_only</span><span class="p">:</span>
+<span class="sd">            Dict[int, DecodeResult]</span>
+<span class="sd">                Mapping from layer index (0=input/baseline, 1…N=layers) to its decoding result.</span>
 
-            <span class="n">num_layers</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        Evaluate an existing decoder configuration on the layers of a fitted model.</span>
 
-            <span class="k">if</span> <span class="n">model</span><span class="o">.</span><span class="n">solver_name_</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span>
-                    <span class="s2">&quot;single-session&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;single-session-aux&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;single-session-hybrid&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;single-session-full&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;multi-session&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;multi-session-aux&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;multiobjective-solver&quot;</span><span class="p">,</span>
-            <span class="p">]:</span>
-                <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">&quot;Solver </span><span class="si">{</span><span class="n">model</span><span class="o">.</span><span class="n">solver_name_</span><span class="si">}</span><span class="s2"> is not yet implemented.&quot;</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="n">model</span><span class="o">.</span><span class="n">solver_name_</span> <span class="ow">in</span> <span class="p">[</span>
-                    <span class="s2">&quot;multi-session&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;multi-session-aux&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;multiobjective-solver&quot;</span><span class="p">,</span>
-            <span class="p">]:</span>
-                <span class="n">transform_kwargs</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s2">&quot;session_id&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">session_id</span><span class="p">})</span>
+<span class="sd">        .. code-block:: python</span>
 
-            <span class="n">train_embedding</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">train_data</span><span class="p">,</span>
-                                              <span class="o">**</span><span class="n">transform_kwargs</span><span class="p">)</span>
-            <span class="n">test_embedding</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">test_data</span><span class="p">,</span>
-                                             <span class="o">**</span><span class="n">transform_kwargs</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
+<span class="sd">            layer_scores = decoder.compute(fitted_model, output_only=False)</span>
+<span class="sd">        """</span>
+        <span class="n">unified</span> <span class="o">=</span> <span class="n">utils_wrapper</span><span class="o">.</span><span class="n">_is_unified</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+        <span class="n">train_labels</span><span class="p">,</span> <span class="n">test_labels</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">train_label</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">test_label</span>
+        <span class="k">if</span> <span class="n">unified</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">session_id</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Unified decoding requires a reference session_id."</span><span class="p">)</span>
+            <span class="n">train_labels</span> <span class="o">=</span> <span class="n">train_labels</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">session_id</span><span class="p">]</span>
+            <span class="n">test_labels</span> <span class="o">=</span> <span class="n">test_labels</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">session_id</span><span class="p">]</span>
 
-            <span class="n">activations_train</span> <span class="o">=</span> <span class="n">get_activations_model</span><span class="p">(</span>
-                <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
-                <span class="n">data</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">train_data</span><span class="p">,</span>
-                <span class="n">name</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">solver_name_</span><span class="p">,</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">decode_pair</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">test</span><span class="p">):</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_decode</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">train_labels</span><span class="p">,</span> <span class="n">test</span><span class="p">,</span> <span class="n">test_labels</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">output_only</span><span class="p">:</span>
+            <span class="n">train</span> <span class="o">=</span> <span class="n">utils_wrapper</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span>
+                <span class="n">model</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">train_data</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">train_alignment_labels</span><span class="p">,</span>
                 <span class="n">session_id</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">session_id</span><span class="p">,</span>
-                <span class="n">layer_type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">layer_type</span><span class="p">,</span>
             <span class="p">)</span>
-
-            <span class="n">activations_test</span> <span class="o">=</span> <span class="n">get_activations_model</span><span class="p">(</span>
-                <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
-                <span class="n">data</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">test_data</span><span class="p">,</span>
-                <span class="n">name</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">solver_name_</span><span class="p">,</span>
+            <span class="n">test</span> <span class="o">=</span> <span class="n">utils_wrapper</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span>
+                <span class="n">model</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">test_data</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">test_alignment_labels</span><span class="p">,</span>
                 <span class="n">session_id</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">session_id</span><span class="p">,</span>
-                <span class="n">layer_type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">layer_type</span><span class="p">,</span>
             <span class="p">)</span>
-            <span class="n">num_layers</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">activations_train</span><span class="p">)</span>
-            <span class="n">keys</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">activations_train</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+            <span class="k">if</span> <span class="n">unified</span> <span class="ow">and</span> <span class="p">(</span>
+                <span class="nb">len</span><span class="p">(</span><span class="n">train</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">train_labels</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">test</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">test_labels</span><span class="p">)</span>
+            <span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="s2">"Unified decoding requires one target row per embedding row. "</span>
+                    <span class="s2">"Use a sample-preserving encoder and padded inference."</span>
+                <span class="p">)</span>
+            <span class="k">return</span> <span class="p">{</span><span class="mi">0</span><span class="p">:</span> <span class="n">decode_pair</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">test</span><span class="p">)}</span>
 
-        <span class="n">results</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_layers</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
-
-            <span class="c1"># if output_only == True, then it will only do this loop and for train_data it will take in the embeddings</span>
-            <span class="k">if</span> <span class="n">i</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">output_only</span><span class="p">:</span>
-                    <span class="n">train_embedding</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">train_data</span>
-                    <span class="n">test_embedding</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">test_data</span>
-
-                <span class="n">results</span><span class="o">.</span><span class="n">update</span><span class="p">({</span>
-                    <span class="n">i</span><span class="p">:</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_decode</span><span class="p">(</span>
-                        <span class="n">train_embedding</span><span class="p">,</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">train_label</span><span class="p">,</span>
-                        <span class="n">test_embedding</span><span class="p">,</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">test_label</span><span class="p">,</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span><span class="p">,</span>
-                    <span class="p">)</span>
-                <span class="p">})</span>
-
-            <span class="k">else</span><span class="p">:</span>
-
-                <span class="n">results</span><span class="o">.</span><span class="n">update</span><span class="p">({</span>
-                    <span class="n">i</span><span class="p">:</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_decode</span><span class="p">(</span>
-                        <span class="n">activations_train</span><span class="p">[</span><span class="n">keys</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]],</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">train_label</span><span class="p">,</span>
-                        <span class="n">activations_test</span><span class="p">[</span><span class="n">keys</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]],</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">test_label</span><span class="p">,</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span><span class="p">,</span>
-                    <span class="p">)</span>
-                <span class="p">})</span>
-
+        <span class="n">train</span> <span class="o">=</span> <span class="n">get_activations_model</span><span class="p">(</span>
+            <span class="n">model</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">train_data</span><span class="p">,</span>
+            <span class="n">labels</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">train_alignment_labels</span><span class="p">,</span>
+            <span class="n">session_id</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">session_id</span><span class="p">,</span>
+            <span class="n">layer_type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">layer_type</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">test</span> <span class="o">=</span> <span class="n">get_activations_model</span><span class="p">(</span>
+            <span class="n">model</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">test_data</span><span class="p">,</span>
+            <span class="n">labels</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">test_alignment_labels</span><span class="p">,</span>
+            <span class="n">session_id</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">session_id</span><span class="p">,</span>
+            <span class="n">layer_type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">layer_type</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">results</span> <span class="o">=</span> <span class="p">{}</span> <span class="k">if</span> <span class="n">unified</span> <span class="k">else</span> <span class="p">{</span><span class="mi">0</span><span class="p">:</span> <span class="n">decode_pair</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">train_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">test_data</span><span class="p">)}</span>
+        <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">layer</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+            <span class="n">results</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">decode_pair</span><span class="p">(</span><span class="n">layer</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">test</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">unified</span>
+                <span class="k">else</span> <span class="n">decode_pair</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="n">test</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
+            <span class="p">)</span>
         <span class="k">return</span> <span class="n">results</span></div>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">__name__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="s2">&quot;decode_by_layer&quot;</span>
+        <span class="k">return</span> <span class="s2">"decode_by_layer"</span>
 
-<div class="viewcode-block" id="Decoding.set_output_only"><a class="viewcode-back" href="../../../docs/docs/api/metrics.html#cebra_lens.quantification.decoder.Decoding.set_output_only">[docs]</a>    <span class="k">def</span><span class="w"> </span><span class="nf">set_output_only</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_only</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Set the output_only parameter to True or False. </span>
-<span class="sd">        </span>
-<span class="sd">        If True, it will compute the decoding scores for the output embeddings of the model, otherwise it will compute the decoding scores for the activations of the model.</span>
+    <span class="c1"># TODO(celia): check that doesn't break anything to remove it</span>
+    <span class="c1"># def set_output_only(self, output_only: bool) -&gt; None:</span>
+    <span class="c1">#     """</span>
+    <span class="c1">#     Set the output_only parameter to True or False. If True, it will compute the decoding scores for the output embeddings of the model, otherwise it will compute the decoding scores for the activations of the model.</span>
 
-<span class="sd">        Args:</span>
-<span class="sd">            output_only : bool</span>
-<span class="sd">                If True, it will compute the decoding scores for the output embeddings of the model, otherwise it will compute the decoding scores for the activations of the model.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">output_only</span> <span class="o">=</span> <span class="n">output_only</span></div>
+    <span class="c1">#     Parameters:</span>
+    <span class="c1">#     ----------</span>
+    <span class="c1">#     output_only : bool</span>
+    <span class="c1">#         If True, it will compute the decoding scores for the output embeddings of the model, otherwise it will compute the decoding scores for the activations of the model.</span>
+    <span class="c1">#     """</span>
+    <span class="c1">#     self.output_only = output_only</span>
 
 <div class="viewcode-block" id="Decoding.plot"><a class="viewcode-back" href="../../../docs/docs/api/metrics.html#cebra_lens.quantification.decoder.Decoding.plot">[docs]</a>    <span class="k">def</span><span class="w"> </span><span class="nf">plot</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
-        <span class="n">results_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="nb">list</span><span class="p">,</span> <span class="nb">list</span><span class="p">]]],</span>
-        <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;Decoding by layer&quot;</span><span class="p">,</span>
-        <span class="n">label</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">results_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">DecodeResult</span><span class="p">]],</span>
+        <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"Decoding by layer"</span><span class="p">,</span>
+        <span class="n">label</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
         <span class="n">figsize</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">=</span> <span class="p">(</span><span class="mi">15</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span>
-        <span class="n">palette</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;hls&quot;</span><span class="p">,</span>
+        <span class="n">palette</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"hls"</span><span class="p">,</span>
         <span class="n">plot_error</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
         <span class="n">ax</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">matplotlib</span><span class="o">.</span><span class="n">axes</span><span class="o">.</span><span class="n">Axes</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">matplotlib</span><span class="o">.</span><span class="n">axes</span><span class="o">.</span><span class="n">Axes</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Plot the decoding score of the output embeddings or the decoding scores of the activations across layers of models.If set to output_only=True, it will plot the decoding scores of the output embeddings, otherwise it will plot the decoding scores of the activations across layers.</span>
+<span class="w">        </span><span class="sd">"""Plot the decoding score of the output embeddings or the decoding scores of the activations across layers of models.If set to output_only=True, it will plot the decoding scores of the output embeddings, otherwise it will plot the decoding scores of the activations across layers.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            results_dict : Dict[str, Dict[int, Tuple[np.float64, list, list]]]</span>
 <span class="sd">                Dictionary containing the decoding results for each model and layer.</span>
 <span class="sd">            title : str, optional</span>
-<span class="sd">                The title of the plot. Default is &quot;Decoding by layer&quot;.</span>
+<span class="sd">                The title of the plot. Default is "Decoding by layer".</span>
 <span class="sd">            label : int, optional</span>
-<span class="sd">                The label to plot. This is relevant only if the dataset label is not specified.</span>
+<span class="sd">                The index of the label column to plot. Default is 0.</span>
 <span class="sd">            figsize : tuple, optional</span>
 <span class="sd">                The size of the figure to plot. Default is (15, 5).</span>
 <span class="sd">            palette : str, optional</span>
-<span class="sd">                The color palette to use for the plot. Default is &quot;hls&quot;.</span>
+<span class="sd">                The color palette to use for the plot. Default is "hls".</span>
 <span class="sd">            plot_error : bool, optional</span>
-<span class="sd">                Whether to plot the error score. Default is False, meaning the R^2 score will be plotted. This is relevant only if the dataset label is not specified.</span>
+<span class="sd">                Whether to plot the error. Default is False, meaning the score (R² or accuracy) will be plotted.</span>
 <span class="sd">            ax : Optional[matplotlib.axes.Axes], optional</span>
 <span class="sd">                The axes to plot on. If None, a new figure and axes will be created. Default is None.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            matplotlib.axes.Axes</span>
 <span class="sd">                The axes containing the plot. If ax is provided, it will return the same ax with the plot, otherwise it will create a new figure and return the ax.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
 
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">label</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="s2">&quot;If dataset_label is not specified, label must be provided to plot the decoding scores for specified label.&quot;</span>
-                <span class="p">)</span>
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        Plot layer scores from one group of fitted models.</span>
 
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">output_only</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">utils_plot</span><span class="o">.</span><span class="n">plot_decoding</span><span class="p">(</span><span class="n">results_dict</span><span class="p">,</span> <span class="n">palette</span><span class="p">,</span>
-                                            <span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span>
-                                            <span class="n">plot_error</span><span class="p">,</span> <span class="n">ax</span><span class="p">)</span>
+<span class="sd">        .. code-block:: python</span>
+
+<span class="sd">            decoder.plot({"trained": [layer_scores]}, label=0)</span>
+<span class="sd">        """</span>
+
+        <span class="n">num_models</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">results_dict</span><span class="p">)</span>
+
+        <span class="c1"># pick the first model's results and count its layers</span>
+        <span class="c1"># first_model_results = next(iter(results_dict.values())).tolist()</span>
+        <span class="n">first_model_results</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">results_dict</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span>
+        <span class="n">first_run</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">DecodeResult</span><span class="p">]</span> <span class="o">=</span> <span class="n">first_model_results</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">num_layers</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">first_run</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">num_models</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">num_layers</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="c1"># single-model &amp; single-layer</span>
+            <span class="k">return</span> <span class="n">utils_plot</span><span class="o">.</span><span class="n">plot_decoding</span><span class="p">(</span>
+                <span class="n">results_dict</span><span class="p">,</span>
+                <span class="n">palette</span><span class="p">,</span>
+                <span class="n">label</span><span class="p">,</span>
+                <span class="n">plot_error</span><span class="p">,</span>
+                <span class="n">ax</span><span class="p">,</span>
+            <span class="p">)</span>
+
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">utils_plot</span><span class="o">.</span><span class="n">plot_layer_decoding</span><span class="p">(</span><span class="n">results_dict</span><span class="p">,</span> <span class="n">title</span><span class="p">,</span>
-                                                  <span class="bp">self</span><span class="o">.</span><span class="n">dataset_label</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span>
-                                                  <span class="n">plot_error</span><span class="p">,</span> <span class="n">figsize</span><span class="p">)</span></div></div>
+            <span class="c1"># multiple layers or multiple models</span>
+            <span class="k">return</span> <span class="n">utils_plot</span><span class="o">.</span><span class="n">plot_layer_decoding</span><span class="p">(</span>
+                <span class="n">results_dict</span><span class="p">,</span>
+                <span class="n">title</span><span class="p">,</span>
+                <span class="n">label</span><span class="p">,</span>
+                <span class="n">plot_error</span><span class="o">=</span><span class="n">plot_error</span><span class="p">,</span>
+                <span class="n">figsize</span><span class="o">=</span><span class="n">figsize</span><span class="p">,</span>
+            <span class="p">)</span></div></div>
 </pre></div>
 
                 </article>

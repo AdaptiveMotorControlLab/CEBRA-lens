@@ -8,7 +8,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+    
     <title>cebra_lens.utils &#8212; CEBRA-Lens</title>
+  
+
   
   
   
@@ -34,6 +38,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css" />
     <link rel="stylesheet" type="text/css" href="../../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-thebe.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/branding.css" />
     <link rel="stylesheet" type="text/css" href="../../_static/design-style.4045f2051d55cab465a707391d5b2007.min.css" />
   
   <!-- Pre-loaded scripts that we'll load fully later -->
@@ -62,7 +67,7 @@ const thebe_selector_output = ".output, .cell_output"
 </script>
     <script async="async" src="../../_static/sphinx-thebe.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/cebra_lens/utils';</script>
-    <link rel="shortcut icon" href="../../_static/logo.jpeg"/>
+    <link rel="shortcut icon" href="../../_static/cebra-lens.png"/>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -176,13 +181,14 @@ const thebe_selector_output = ".output, .cell_output"
         <p aria-level="2" class="caption" role="heading"><span class="caption-text">Documentation</span></p>
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../../docs/docs/installation.html">🛠️ Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../docs/docs/usage.html">📊 Analyze a representation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../docs/docs/repo_org.html">📚 Repository organization</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples</span></p>
 <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="../../demos/UsageDemoGENERAL.html">CEBRA-Lens Demo</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../demos/UsageDemoVISUAL.html">CEBRA-Lens Demo: 2P visual coding dataset (Allen Institute)</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../docs/docs/examples/ModelGenerator.html">Model generation for Allen Visual dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../demos/UsageDemoGENERAL.html">Demo: Hippocampus dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../demos/UsageDemoVISUAL.html">Demo: Visual coding dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../docs/docs/examples/metric_template.html">Custom metric template</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul class="nav bd-sidenav">
@@ -193,7 +199,7 @@ const thebe_selector_output = ".output, .cell_output"
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../../docs/CONDUCT.html">Code of Conduct</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../docs/CONTRIBUTING.html">Contributing</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../docs/README.html">CEBRA-Lens jupyter-book</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../docs/README.html">Build the book locally</a></li>
 </ul>
 
     </div>
@@ -352,81 +358,41 @@ document.write(`
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">npt</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">torch</span><span class="w"> </span><span class="kn">import</span> <span class="n">nn</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">tqdm</span><span class="w"> </span><span class="kn">import</span> <span class="n">tqdm</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.quantification.cka_metric</span><span class="w"> </span><span class="kn">import</span> <span class="n">CKA</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.quantification.decoder</span><span class="w"> </span><span class="kn">import</span> <span class="n">Decoding</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.quantification.rdm_metric</span><span class="w"> </span><span class="kn">import</span> <span class="n">RDM</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.quantification.tsne</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tsne</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.utils_allen</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_datasets</span> <span class="k">as</span> <span class="n">get_datasets_visual</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.utils_hpc</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_datasets</span> <span class="k">as</span> <span class="n">get_datasets_hpc</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.representations</span><span class="w"> </span><span class="kn">import</span> <span class="n">Representations</span>
 
 
-<div class="viewcode-block" id="get_data"><a class="viewcode-back" href="../../docs/docs/api/helpers.html#cebra_lens.utils.get_data">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">get_data</span><span class="p">(</span>
-    <span class="n">dataset_label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">session_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="kc">None</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Returns datasets based on the specified dataset label. If you are using a non standard dataset, you can add a new data loading function add it here.</span>
-
-<span class="sd">    Args:</span>
-<span class="sd">        dataset_label : str</span>
-<span class="sd">            The label of the dataset to load. Options are &quot;visual&quot; or &quot;HPC&quot;.</span>
-<span class="sd">        session_id : int, optional</span>
-<span class="sd">            The session ID for the multisession datasets. This is used to load specific sessions of the dataset.</span>
-
-<span class="sd">    Returns:</span>
-<span class="sd">        list[npt.NDArray, npt.NDArray, npt.NDArray, npt.NDArray]</span>
-<span class="sd">            A list containing the datasets: train_data, test_data, label_train, label_test.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-
-    <span class="k">if</span> <span class="n">dataset_label</span> <span class="o">==</span> <span class="s2">&quot;visual&quot;</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">get_datasets_visual</span><span class="p">(</span><span class="n">session_id</span><span class="o">=</span><span class="n">session_id</span><span class="p">)</span>
-    <span class="k">elif</span> <span class="n">dataset_label</span> <span class="o">==</span> <span class="s2">&quot;HPC&quot;</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">get_datasets_hpc</span><span class="p">(</span><span class="n">session_id</span><span class="o">=</span><span class="n">session_id</span><span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">&quot;Dataset label </span><span class="si">{</span><span class="n">dataset_label</span><span class="si">}</span><span class="s2"> is not recognized. Please use &#39;visual&#39; or &#39;HPC&#39;, or add data loading function here.&quot;</span>
-        <span class="p">)</span></div>
-
-
-<div class="viewcode-block" id="extract_label"><a class="viewcode-back" href="../../docs/docs/api/helpers.html#cebra_lens.utils.extract_label">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">extract_label</span><span class="p">(</span><span class="n">labels</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">,</span> <span class="n">label_ind</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Extracts unique labels from a NumPy array of labels.</span>
-<span class="sd">    </span>
-<span class="sd">    Args:</span>
-<span class="sd">        labels : npt.NDArray</span>
-<span class="sd">            A NumPy array containing labels, which can be of any numeric type.</span>
-<span class="sd">        label_ind : int</span>
-<span class="sd">            The index of the label to extract from the array.</span>
-
-<span class="sd">    Returns:</span>
-<span class="sd">        List</span>
-<span class="sd">            A list of unique labels extracted from the input array.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">try</span><span class="p">:</span>
-        <span class="n">num_labels</span> <span class="o">=</span> <span class="n">labels</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
-    <span class="k">except</span><span class="p">:</span>
-        <span class="n">num_labels</span> <span class="o">=</span> <span class="mi">1</span>
-        <span class="n">labels</span> <span class="o">=</span> <span class="n">labels</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">label_ind</span> <span class="o">&gt;</span> <span class="n">num_labels</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">&quot;label_ind </span><span class="si">{</span><span class="n">label_ind</span><span class="si">}</span><span class="s2"> is out of range for labels with shape </span><span class="si">{</span><span class="n">labels</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">&quot;</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_metric_input</span><span class="p">(</span><span class="n">run</span><span class="p">,</span> <span class="n">metric_class</span><span class="p">):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">run</span><span class="p">,</span> <span class="n">Representations</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">metric_class</span><span class="p">,</span> <span class="n">Tsne</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">run</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">metric_class</span><span class="p">,</span> <span class="n">Decoding</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+            <span class="s2">"Grouped Decoding expects fitted models. Use decoding() with "</span>
+            <span class="s2">"selected layers and aligned targets from train and test captures."</span>
         <span class="p">)</span>
-    <span class="n">labels</span> <span class="o">=</span> <span class="n">labels</span><span class="p">[:,</span> <span class="n">label_ind</span><span class="p">]</span>
-
-    <span class="k">return</span> <span class="n">labels</span></div>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">metric_class</span><span class="p">,</span> <span class="n">RDM</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">run</span><span class="o">.</span><span class="n">layers</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">layer</span><span class="o">.</span><span class="n">T</span> <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="n">run</span><span class="o">.</span><span class="n">layers</span><span class="o">.</span><span class="n">values</span><span class="p">()]</span>
 
 
 <div class="viewcode-block" id="compute_metric"><a class="viewcode-back" href="../../docs/docs/api/helpers.html#cebra_lens.utils.compute_metric">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">compute_metric</span><span class="p">(</span>
-    <span class="n">model_data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">[</span><span class="n">Any</span><span class="p">]]],</span>
+    <span class="n">model_data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="n">Representations</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">Any</span><span class="p">]]],</span>
     <span class="n">metric_class</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
-    <span class="n">output_only</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-    <span class="n">bool_oracle</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">[</span><span class="n">Any</span><span class="p">]]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Computes metrics for each model using a provided metric class.</span>
+<span class="w">    </span><span class="sd">"""Computes metrics for each model using a provided metric class.</span>
 
 <span class="sd">    Args:</span>
-<span class="sd">        model_data : Dict[str, List[npt.NDArray]]</span>
-<span class="sd">            Dictionary mapping model labels to lists of data samples (e.g., activations).</span>
+<span class="sd">        model_data : dict</span>
+<span class="sd">            Map each group to a capture or a list of runs. For layer metrics,</span>
+<span class="sd">            runs can be ``Representations`` or the usual activation arrays.</span>
+<span class="sd">            Use ``select_layers()`` to choose the layers and their order.</span>
+<span class="sd">            For CKA, layers are paired by position and captures must refer to</span>
+<span class="sd">            the same samples in the same order.</span>
 <span class="sd">        metric_class : object</span>
 <span class="sd">            Object with a `compute` method that takes a single data sample and returns a computed metric.</span>
 <span class="sd">        output_only : bool, optional</span>
@@ -438,40 +404,65 @@ document.write(`
 <span class="sd">    Returns:</span>
 <span class="sd">        Dict[str, npt.NDArray]</span>
 <span class="sd">            Dictionary mapping model labels to arrays of computed metric values.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    Compare the final embeddings of two captures on the same samples.</span>
+
+<span class="sd">    .. code-block:: python</span>
+
+<span class="sd">        import cebra_lens as lens</span>
+
+<span class="sd">        groups = {"a": capture_a.select_layers("embedding"),</span>
+<span class="sd">                  "b": capture_b.select_layers("embedding")}</span>
+<span class="sd">        scores = lens.compute_metric(groups, lens.CKA([("a", "b")]))</span>
+<span class="sd">    """</span>
     <span class="n">result_dict</span> <span class="o">=</span> <span class="p">{}</span>
 
-    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">model_data</span><span class="p">,</span> <span class="n">Dict</span><span class="p">):</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">metric_class</span><span class="p">,</span> <span class="n">Decoding</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">model_data</span><span class="p">,</span> <span class="n">Dict</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="s2">&quot;model_data should be a dictionary mapping model grouns to lists of model data.&quot;</span>
+            <span class="s2">"model_data should be a dictionary mapping model grouns to lists of model data."</span>
         <span class="p">)</span>
 
+    <span class="n">groups</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">name</span><span class="p">:</span> <span class="p">[</span><span class="n">runs</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">runs</span><span class="p">,</span> <span class="n">Representations</span><span class="p">)</span> <span class="k">else</span> <span class="n">runs</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">runs</span> <span class="ow">in</span> <span class="n">model_data</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+    <span class="p">}</span>
+
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">metric_class</span><span class="p">,</span> <span class="n">CKA</span><span class="p">):</span>
-        <span class="k">for</span> <span class="n">comparison</span> <span class="ow">in</span> <span class="n">tqdm</span><span class="p">(</span><span class="n">metric_class</span><span class="o">.</span><span class="n">comparisons</span><span class="p">):</span>
-            <span class="n">cka_matrix</span> <span class="o">=</span> <span class="n">metric_class</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">model_data</span><span class="p">,</span> <span class="n">comparison</span><span class="p">)</span>
-            <span class="n">result_dict</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">comparison</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">_v_</span><span class="si">{</span><span class="n">comparison</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">cka_matrix</span>
+        <span class="n">activations</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">name</span><span class="p">:</span> <span class="p">[</span><span class="n">_metric_input</span><span class="p">(</span><span class="n">run</span><span class="p">,</span> <span class="n">metric_class</span><span class="p">)</span> <span class="k">for</span> <span class="n">run</span> <span class="ow">in</span> <span class="n">runs</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">runs</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="p">}</span>
+        <span class="k">for</span> <span class="n">comparison</span> <span class="ow">in</span> <span class="n">metric_class</span><span class="o">.</span><span class="n">comparisons</span><span class="p">:</span>
+            <span class="n">captures</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">run</span>
+                <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">comparison</span>
+                <span class="k">for</span> <span class="n">run</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">run</span><span class="p">,</span> <span class="n">Representations</span><span class="p">)</span>
+            <span class="p">]</span>
+            <span class="k">if</span> <span class="n">captures</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span>
+                <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">run</span><span class="o">.</span><span class="n">sample_indices</span><span class="p">,</span> <span class="n">captures</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">sample_indices</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">run</span> <span class="ow">in</span> <span class="n">captures</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
+            <span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="s2">"Grouped CKA requires captures with matching sample indices."</span>
+                <span class="p">)</span>
+            <span class="n">cka_matrix</span> <span class="o">=</span> <span class="n">metric_class</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">activations</span><span class="p">,</span> <span class="n">comparison</span><span class="p">)</span>
+            <span class="n">result_dict</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">comparison</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">_v_</span><span class="si">{</span><span class="n">comparison</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span> <span class="o">=</span> <span class="n">cka_matrix</span>
 
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">metric_class</span><span class="p">,</span> <span class="n">Decoding</span><span class="p">):</span>
-            <span class="n">metric_class</span><span class="o">.</span><span class="n">output_only</span> <span class="o">=</span> <span class="n">output_only</span>
-            <span class="n">metric_class</span><span class="o">.</span><span class="n">output_information</span><span class="p">()</span>
-            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
-
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">metric_class</span><span class="p">,</span> <span class="n">RDM</span><span class="p">):</span>
-            <span class="n">metric_class</span><span class="o">.</span><span class="n">bool_oracle</span> <span class="o">=</span> <span class="n">bool_oracle</span>
-            <span class="n">metric_class</span><span class="o">.</span><span class="n">output_information</span><span class="p">()</span>
-            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
-
-        <span class="k">for</span> <span class="n">group_name</span><span class="p">,</span> <span class="n">samples</span> <span class="ow">in</span> <span class="n">model_data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-
+        <span class="k">for</span> <span class="n">group_name</span><span class="p">,</span> <span class="n">samples</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">computed_values</span> <span class="o">=</span> <span class="p">[</span>
-                <span class="n">metric_class</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">sample</span><span class="p">)</span>
-                <span class="k">for</span> <span class="n">sample</span> <span class="ow">in</span> <span class="n">tqdm</span><span class="p">(</span><span class="n">samples</span><span class="p">,</span> <span class="n">desc</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;Processing </span><span class="si">{</span><span class="n">group_name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="n">metric_class</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">_metric_input</span><span class="p">(</span><span class="n">sample</span><span class="p">,</span> <span class="n">metric_class</span><span class="p">),</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">sample</span> <span class="ow">in</span> <span class="n">samples</span>
             <span class="p">]</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">metric_class</span><span class="p">,</span> <span class="n">RDM</span><span class="p">):</span>
                 <span class="n">computed_values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">computed_values</span><span class="p">)</span>
 
             <span class="n">result_dict</span><span class="p">[</span><span class="n">group_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">computed_values</span>
+
+        <span class="n">metric_class</span><span class="o">.</span><span class="n">output_information</span><span class="p">()</span>
 
     <span class="k">return</span> <span class="n">result_dict</span></div>
 
@@ -479,10 +470,10 @@ document.write(`
 <div class="viewcode-block" id="plot_metric"><a class="viewcode-back" href="../../docs/docs/api/helpers.html#cebra_lens.utils.plot_metric">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">plot_metric</span><span class="p">(</span>
     <span class="n">data_dict</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">[</span><span class="n">Any</span><span class="p">]],</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">],</span>
     <span class="n">metric_class</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span>
-    <span class="n">group_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;Model group&quot;</span><span class="p">,</span>
+    <span class="n">group_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"Model group"</span><span class="p">,</span>
     <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Plots metrics for each model using a provided metric class.</span>
+<span class="w">    </span><span class="sd">"""Plots metrics for each model using a provided metric class.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        data_dict : Union[Dict[str, npt.NDArray[Any]], npt.NDArray]</span>
@@ -490,65 +481,76 @@ document.write(`
 <span class="sd">        metric_class : object</span>
 <span class="sd">            Object with a `plot` method that takes a single data sample and returns a plot.</span>
 <span class="sd">        group_name : str, optional</span>
-<span class="sd">            This is relevant is the user wants to plot data from a single model, so we can transform it into a dictionary form which is acceptable. Here the group_name will be a placeholder group label values for the single model. Default is &quot;Model group&quot;.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">            This is relevant is the user wants to plot data from a single model, so we can transform it into a dictionary form which is acceptable. Here the group_name will be a placeholder group label values for the single model. Default is "Model group".</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    Plot the results of a grouped CKA comparison.</span>
+
+<span class="sd">    .. code-block:: python</span>
+
+<span class="sd">        from cebra_lens import CKA, plot_metric</span>
+
+<span class="sd">        plot_metric({"first_v_second": [[0.8, 0.9]]}, CKA(), annot=True)</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data_dict</span><span class="p">,</span> <span class="n">Dict</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">metric_class</span><span class="p">,</span> <span class="n">Tsne</span><span class="p">):</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">metric_class</span><span class="p">,</span> <span class="n">RDM</span><span class="p">):</span>
             <span class="n">data_dict</span> <span class="o">=</span> <span class="p">{</span><span class="n">group_name</span><span class="p">:</span> <span class="n">data_dict</span><span class="p">}</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="s2">&quot;data_dict should be a dictionary mapping model groups to lists of model data.&quot;</span>
+                <span class="s2">"data_dict should be a dictionary mapping model groups to lists of model data."</span>
             <span class="p">)</span>
     <span class="k">return</span> <span class="n">metric_class</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">data_dict</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="model_loader"><a class="viewcode-back" href="../../docs/docs/api/helpers.html#cebra_lens.utils.model_loader">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">model_loader</span><span class="p">(</span>
     <span class="n">model_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-    <span class="n">groups</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">groups</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{},</span>
+    <span class="n">backend</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"torch"</span><span class="p">,</span>
+    <span class="n">device</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"cpu"</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">cebra</span><span class="o">.</span><span class="n">integrations</span><span class="o">.</span><span class="n">sklearn</span><span class="o">.</span><span class="n">cebra</span><span class="o">.</span><span class="n">CEBRA</span><span class="p">]]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Loads and categorizes CEBRA models from a given directory.</span>
+<span class="w">    </span><span class="sd">"""Load and categorize CEBRA models from a directory.</span>
 
-<span class="sd">    Args:</span>
-<span class="sd">        model_dir : str</span>
-<span class="sd">            Path to the directory containing model `.pt` or `.pth` files.</span>
-<span class="sd">        groups : Dict[str, str], optional</span>
-<span class="sd">            Dictionary mapping model file names (without extensions) to category labels.</span>
-<span class="sd">            If not provided, the model&#39;s own filename will be used as its label.</span>
-<span class="sd">            The keys should be the file names without extensions, and the values should be the desired group labels.</span>
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    model_dir : str</span>
+<span class="sd">        Directory containing model ``.pt`` or ``.pth`` files.</span>
+<span class="sd">    groups : dict of str to str, optional</span>
+<span class="sd">        Map model filenames without extensions to group labels. Each</span>
+<span class="sd">        unlisted model uses its filename stem as its group label.</span>
+<span class="sd">    backend : str, optional</span>
+<span class="sd">        Checkpoint backend passed to CEBRA.</span>
+<span class="sd">    device : str or torch.device, optional</span>
+<span class="sd">        Device on which to load the models.</span>
 
-<span class="sd">            ```</span>
-<span class="sd">            Example:</span>
-<span class="sd">            groups = {&#39;allen_single_session_mouse4_0k_UT_torch&#39;:&#39;single_UT&#39;,</span>
-<span class="sd">              &#39;allen_multi_session_10k_3_torch&#39;:&#39;multi_TR&#39;,</span>
-<span class="sd">              &#39;allen_multi_session_10k_2_torch&#39;:&#39;multi_TR&#39;,</span>
-<span class="sd">              &#39;allen_single_session_mouse4_10k_0_torch&#39;:&#39;single_TR&#39;,</span>
-<span class="sd">              &#39;allen_single_session_mouse4_10k_1_torch&#39;:&#39;single_TR&#39;,</span>
-<span class="sd">              &#39;allen_multi_session_10k_4_torch&#39;:&#39;multi_TR&#39;,</span>
-<span class="sd">              &#39;allen_multi_session_10k_0_torch&#39;:&#39;multi_TR&#39;,</span>
-<span class="sd">              &#39;allen_multi_session_10k_1_torch&#39;:&#39;multi_TR&#39;,</span>
-<span class="sd">              &#39;allen_single_session_mouse4_10k_3_torch&#39;:&#39;single_TR&#39;,</span>
-<span class="sd">              &#39;allen_single_session_mouse4_10k_2_torch&#39;:&#39;single_TR&#39;,</span>
-<span class="sd">              &#39;allen_multi_session_0k_UT_torch&#39;:&#39;multi_UT&#39;,</span>
-<span class="sd">              &#39;allen_single_session_mouse4_10k_4_torch&#39;:&#39;single_TR&#39;}</span>
-<span class="sd">             ```</span>
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict of str to list of CEBRA</span>
+<span class="sd">        Loaded CEBRA models grouped by label.</span>
 
-<span class="sd">    Returns:</span>
-<span class="sd">        Dict[str, List[CEBRA]]</span>
-<span class="sd">            Dictionary with model category labels as keys and lists of loaded CEBRA models as values.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    Map checkpoints from different runs to the same group::</span>
+
+<span class="sd">        groups = {</span>
+<span class="sd">            "allen_single_session_mouse4_0k_UT_torch": "single_UT",</span>
+<span class="sd">            "allen_multi_session_10k_2_torch": "multi_TR",</span>
+<span class="sd">            "allen_multi_session_10k_3_torch": "multi_TR",</span>
+<span class="sd">        }</span>
+<span class="sd">    """</span>
     <span class="n">models_folder_path</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">model_dir</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">models_folder_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Folder </span><span class="si">{</span><span class="n">models_folder_path</span><span class="si">}</span><span class="s2"> not found.&quot;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Folder </span><span class="si">{</span><span class="n">models_folder_path</span><span class="si">}</span><span class="s2"> not found."</span><span class="p">)</span>
 
     <span class="n">models</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">file</span> <span class="ow">in</span> <span class="n">models_folder_path</span><span class="o">.</span><span class="n">iterdir</span><span class="p">():</span>
-        <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">file</span><span class="p">)</span><span class="o">.</span><span class="n">endswith</span><span class="p">((</span><span class="s2">&quot;.pt&quot;</span><span class="p">,</span> <span class="s2">&quot;.pth&quot;</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">file</span><span class="p">)</span><span class="o">.</span><span class="n">endswith</span><span class="p">((</span><span class="s2">".pt"</span><span class="p">,</span> <span class="s2">".pth"</span><span class="p">)):</span>
             <span class="n">loaded_model</span> <span class="o">=</span> <span class="n">cebra</span><span class="o">.</span><span class="n">CEBRA</span><span class="o">.</span><span class="n">load</span><span class="p">(</span>
-                <span class="n">file</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">&quot;torch&quot;</span><span class="p">,</span>
-                <span class="n">map_location</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">&quot;cpu&quot;</span><span class="p">))</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="s2">&quot;cpu&quot;</span><span class="p">)</span>
+                <span class="n">file</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">map_location</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
             <span class="n">key</span> <span class="o">=</span> <span class="n">groups</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">file</span><span class="o">.</span><span class="n">stem</span><span class="p">,</span> <span class="n">file</span><span class="o">.</span><span class="n">stem</span><span class="p">)</span>
             <span class="n">models</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">loaded_model</span><span class="p">)</span>
-            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Model </span><span class="si">{</span><span class="n">file</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2"> loaded successfully.&quot;</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Model </span><span class="si">{</span><span class="n">file</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2"> loaded successfully."</span><span class="p">)</span>
 
     <span class="k">return</span> <span class="n">models</span></div>
 </pre></div>

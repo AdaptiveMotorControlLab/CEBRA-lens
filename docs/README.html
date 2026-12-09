@@ -9,7 +9,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="generator" content="Docutils 0.18.1: http://docutils.sourceforge.net/" />
 
-    <title>CEBRA-Lens jupyter-book &#8212; CEBRA-Lens</title>
+  
+    
+    <title>Build the book locally &#8212; CEBRA-Lens</title>
+  
+
   
   
   
@@ -35,6 +39,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css" />
     <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-thebe.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/branding.css" />
     <link rel="stylesheet" type="text/css" href="../_static/design-style.4045f2051d55cab465a707391d5b2007.min.css" />
   
   <!-- Pre-loaded scripts that we'll load fully later -->
@@ -63,7 +68,7 @@ const thebe_selector_output = ".output, .cell_output"
 </script>
     <script async="async" src="../_static/sphinx-thebe.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'docs/README';</script>
-    <link rel="shortcut icon" href="../_static/logo.jpeg"/>
+    <link rel="shortcut icon" href="../_static/cebra-lens.png"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="prev" title="Contributing" href="CONTRIBUTING.html" />
@@ -176,13 +181,14 @@ const thebe_selector_output = ".output, .cell_output"
         <p aria-level="2" class="caption" role="heading"><span class="caption-text">Documentation</span></p>
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="docs/installation.html">🛠️ Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="docs/usage.html">📊 Analyze a representation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="docs/repo_org.html">📚 Repository organization</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples</span></p>
 <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="../demos/UsageDemoGENERAL.html">CEBRA-Lens Demo</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../demos/UsageDemoVISUAL.html">CEBRA-Lens Demo: 2P visual coding dataset (Allen Institute)</a></li>
-<li class="toctree-l1"><a class="reference internal" href="docs/examples/ModelGenerator.html">Model generation for Allen Visual dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../demos/UsageDemoGENERAL.html">Demo: Hippocampus dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../demos/UsageDemoVISUAL.html">Demo: Visual coding dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="docs/examples/metric_template.html">Custom metric template</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul class="nav bd-sidenav">
@@ -193,7 +199,7 @@ const thebe_selector_output = ".output, .cell_output"
 <ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="CONDUCT.html">Code of Conduct</a></li>
 <li class="toctree-l1"><a class="reference internal" href="CONTRIBUTING.html">Contributing</a></li>
-<li class="toctree-l1 current active"><a class="current reference internal" href="#">CEBRA-Lens jupyter-book</a></li>
+<li class="toctree-l1 current active"><a class="current reference internal" href="#">Build the book locally</a></li>
 </ul>
 
     </div>
@@ -379,7 +385,7 @@ document.write(`
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>CEBRA-Lens jupyter-book</h1>
+    <h1>Build the book locally</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
@@ -389,11 +395,7 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#usage">Usage</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#building-the-book">Building the book</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hosting-the-book">Hosting the book</a></li>
-</ul>
-</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#hosting-the-book">Hosting the book</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#contributors">Contributors</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#credits">Credits</a></li>
 </ul>
@@ -407,27 +409,23 @@ document.write(`
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section class="tex2jax_ignore mathjax_ignore" id="cebra-lens-jupyter-book">
-<h1>CEBRA-Lens jupyter-book<a class="headerlink" href="#cebra-lens-jupyter-book" title="Permalink to this heading">#</a></h1>
-<section id="usage">
-<h2>Usage<a class="headerlink" href="#usage" title="Permalink to this heading">#</a></h2>
-<section id="building-the-book">
-<h3>Building the book<a class="headerlink" href="#building-the-book" title="Permalink to this heading">#</a></h3>
-<p>If you’d like to develop and/or build the CEBRA-Lens jupyter-book book, you should:</p>
-<ol class="arabic simple">
-<li><p>Clone this repository</p></li>
-<li><p>Run <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-r</span> <span class="pre">requirements.txt</span></code> (it is recommended you do this within a virtual environment)</p></li>
-<li><p>(Optional) Edit the books source files located in the <code class="docutils literal notranslate"><span class="pre">docs/</span></code> directory</p></li>
-<li><p>Run <code class="docutils literal notranslate"><span class="pre">jupyter-book</span> <span class="pre">clean</span> <span class="pre">docs/</span></code> to remove any existing builds</p></li>
-<li><p>Run <code class="docutils literal notranslate"><span class="pre">jupyter-book</span> <span class="pre">build</span> <span class="pre">docs/</span></code></p></li>
-</ol>
-<p>A fully-rendered HTML version of the book will be built in <code class="docutils literal notranslate"><span class="pre">docs/_build/html/</span></code>.</p>
-</section>
+  <section id="build-the-book-locally">
+<h1>Build the book locally<a class="headerlink" href="#build-the-book-locally" title="Permalink to this heading">#</a></h1>
+<p>Activate the Python 3.12 environment from the
+<a class="reference internal" href="docs/installation.html"><span class="doc std std-doc">installation guide</span></a>. Run these commands from the
+repository root, where <code class="docutils literal notranslate"><span class="pre">_config.yml</span></code> and <code class="docutils literal notranslate"><span class="pre">_toc.yml</span></code> live.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.<span class="w"> </span>-r<span class="w"> </span>docs/requirements.txt
+jupyter-book<span class="w"> </span>build<span class="w"> </span>.
+</pre></div>
+</div>
+<p>Open <code class="docutils literal notranslate"><span class="pre">_build/html/index.html</span></code> in your browser. Use
+<code class="docutils literal notranslate"><span class="pre">xdg-open</span> <span class="pre">_build/html/index.html</span></code> on Linux or <code class="docutils literal notranslate"><span class="pre">open</span> <span class="pre">_build/html/index.html</span></code>
+on macOS. To rebuild from scratch, run <code class="docutils literal notranslate"><span class="pre">jupyter-book</span> <span class="pre">clean</span> <span class="pre">.</span></code> before building.
+The book renders the saved notebooks without executing their training cells.</p>
 <section id="hosting-the-book">
-<h3>Hosting the book<a class="headerlink" href="#hosting-the-book" title="Permalink to this heading">#</a></h3>
+<h2>Hosting the book<a class="headerlink" href="#hosting-the-book" title="Permalink to this heading">#</a></h2>
 <p>Please see the <a class="reference external" href="https://jupyterbook.org/publish/web.html">Jupyter Book documentation</a> to discover options for deploying a book online using services such as GitHub, GitLab, or Netlify.</p>
 <p>For GitHub and GitLab deployment specifically, the <a class="reference external" href="https://github.com/executablebooks/cookiecutter-jupyter-book">cookiecutter-jupyter-book</a> includes templates for, and information about, optional continuous integration (CI) workflow files to help easily and automatically deploy books online with GitHub or GitLab. For example, if you chose <code class="docutils literal notranslate"><span class="pre">github</span></code> for the <code class="docutils literal notranslate"><span class="pre">include_ci</span></code> cookiecutter option, your book template was created with a GitHub actions workflow file that, once pushed to GitHub, automatically renders and pushes your book to the <code class="docutils literal notranslate"><span class="pre">gh-pages</span></code> branch of your repo and hosts it on GitHub Pages when a push or pull request is made to the main branch.</p>
-</section>
 </section>
 <section id="contributors">
 <h2>Contributors<a class="headerlink" href="#contributors" title="Permalink to this heading">#</a></h2>
@@ -494,11 +492,7 @@ document.write(`
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#usage">Usage</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#building-the-book">Building the book</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hosting-the-book">Hosting the book</a></li>
-</ul>
-</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#hosting-the-book">Hosting the book</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#contributors">Contributors</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#credits">Credits</a></li>
 </ul>

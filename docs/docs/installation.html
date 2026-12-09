@@ -9,7 +9,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="generator" content="Docutils 0.18.1: http://docutils.sourceforge.net/" />
 
+  
+    
     <title>🛠️ Installation &#8212; CEBRA-Lens</title>
+  
+
   
   
   
@@ -35,6 +39,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css" />
     <link rel="stylesheet" type="text/css" href="../../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-thebe.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/branding.css" />
     <link rel="stylesheet" type="text/css" href="../../_static/design-style.4045f2051d55cab465a707391d5b2007.min.css" />
   
   <!-- Pre-loaded scripts that we'll load fully later -->
@@ -63,10 +68,10 @@ const thebe_selector_output = ".output, .cell_output"
 </script>
     <script async="async" src="../../_static/sphinx-thebe.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'docs/docs/installation';</script>
-    <link rel="shortcut icon" href="../../_static/logo.jpeg"/>
+    <link rel="shortcut icon" href="../../_static/cebra-lens.png"/>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="📚 Repository organization" href="repo_org.html" />
+    <link rel="next" title="📊 Analyze a representation" href="usage.html" />
     <link rel="prev" title="CEBRA-Lens" href="../../README.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -177,13 +182,14 @@ const thebe_selector_output = ".output, .cell_output"
         <p aria-level="2" class="caption" role="heading"><span class="caption-text">Documentation</span></p>
 <ul class="current nav bd-sidenav">
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">🛠️ Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="usage.html">📊 Analyze a representation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="repo_org.html">📚 Repository organization</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples</span></p>
 <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="../../demos/UsageDemoGENERAL.html">CEBRA-Lens Demo</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../demos/UsageDemoVISUAL.html">CEBRA-Lens Demo: 2P visual coding dataset (Allen Institute)</a></li>
-<li class="toctree-l1"><a class="reference internal" href="examples/ModelGenerator.html">Model generation for Allen Visual dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../demos/UsageDemoGENERAL.html">Demo: Hippocampus dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../demos/UsageDemoVISUAL.html">Demo: Visual coding dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/metric_template.html">Custom metric template</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul class="nav bd-sidenav">
@@ -194,7 +200,7 @@ const thebe_selector_output = ".output, .cell_output"
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../CONDUCT.html">Code of Conduct</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../CONTRIBUTING.html">Contributing</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../README.html">CEBRA-Lens jupyter-book</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html">Build the book locally</a></li>
 </ul>
 
     </div>
@@ -392,23 +398,32 @@ document.write(`
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section class="tex2jax_ignore mathjax_ignore" id="installation">
+  <section id="installation">
 <h1>🛠️ Installation<a class="headerlink" href="#installation" title="Permalink to this heading">#</a></h1>
-<p>🚨 Make sure that the environment in which you trained the CEBRA models in <strong>has the same torch version</strong> as the environment used for CEBRA-Lens.</p>
-<p>Quick Install Guide:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>conda<span class="w"> </span>create<span class="w"> </span>-n<span class="w"> </span>CEBRAlens<span class="w"> </span><span class="nv">python</span><span class="o">=</span><span class="m">3</span>.12
-conda<span class="w"> </span>activate<span class="w"> </span>CEBRAlens
-conda<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span><span class="nv">pytables</span><span class="o">==</span><span class="m">3</span>.8.0
-
-<span class="c1"># install PyTorch with your desired CUDA version (or for CPU only)- check their website: https://pytorch.org/get-started/locally/</span>
-<span class="c1"># example: GPU version of pytorch for CUDA 11.3</span>
-conda<span class="w"> </span>install<span class="w"> </span>pytorch<span class="w"> </span><span class="nv">cudatoolkit</span><span class="o">=</span><span class="m">11</span>.3<span class="w"> </span>-c<span class="w"> </span>pytorch
-
-<span class="c1"># install CEBRA and CEBRA-lens</span>
-pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="s1">&#39;cebra[datasets,demos]&#39;</span>
-pip<span class="w"> </span>install<span class="w"> </span>--<span class="w"> </span>cebra_lens
+<p>Create an environment with Python 3.12 and activate it.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>conda<span class="w"> </span>create<span class="w"> </span>-n<span class="w"> </span>cebra-lens<span class="w"> </span><span class="nv">python</span><span class="o">=</span><span class="m">3</span>.12
+conda<span class="w"> </span>activate<span class="w"> </span>cebra-lens
 </pre></div>
 </div>
+<p>Choose the CPU or CUDA build for your machine using the
+<a class="reference external" href="https://pytorch.org/get-started/locally/">PyTorch installation selector</a>.
+If you are loading checkpoints you trained yourself, use the package versions
+from the training environment when possible.</p>
+<p>From the root of the CEBRA-Lens checkout, install the package. Its dependencies
+include CEBRA 0.7.0 or newer.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
+</pre></div>
+</div>
+<p>To run the example notebooks, install the CEBRA dataset and demo extras in
+the same environment and launch Jupyter from the checkout.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'cebra[datasets,demos]&gt;=0.7.0'</span>
+jupyter<span class="w"> </span>lab
+</pre></div>
+</div>
+<p>Select that environment as the notebook kernel. Check GPU access inside the
+kernel with <code class="docutils literal notranslate"><span class="pre">torch.cuda.is_available()</span></code>. The demos use CUDA when it is available.</p>
+<p>See the <a class="reference internal" href="usage.html"><span class="doc std std-doc">analysis guide</span></a> for a small runnable example and
+<a class="reference internal" href="repo_org.html"><span class="doc std std-doc">repository organization</span></a> for demo data and checkpoints.</p>
 </section>
 
     <script type="text/x-thebe-config">
@@ -451,11 +466,11 @@ pip<span class="w"> </span>install<span class="w"> </span>--<span class="w"> </s
       </div>
     </a>
     <a class="right-next"
-       href="repo_org.html"
+       href="usage.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">📚 Repository organization</p>
+        <p class="prev-next-title">📊 Analyze a representation</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

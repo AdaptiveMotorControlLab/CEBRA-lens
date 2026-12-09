@@ -1,19 +1,34 @@
 # 🛠️ Installation
 
-🚨 Make sure that the environment in which you trained the CEBRA models in **has the same torch version** as the environment used for CEBRA-Lens.
-
-Quick Install Guide:
+Create an environment with Python 3.12 and activate it.
 
 ```bash
-conda create -n CEBRAlens python=3.12
-conda activate CEBRAlens
-conda install -c conda-forge pytables==3.8.0
-
-# install PyTorch with your desired CUDA version (or for CPU only)- check their website: https://pytorch.org/get-started/locally/
-# example: GPU version of pytorch for CUDA 11.3
-conda install pytorch cudatoolkit=11.3 -c pytorch
-
-# install CEBRA and CEBRA-lens
-pip install --pre 'cebra[datasets,demos]'
-pip install -- cebra_lens
+conda create -n cebra-lens python=3.12
+conda activate cebra-lens
 ```
+
+Choose the CPU or CUDA build for your machine using the
+[PyTorch installation selector](https://pytorch.org/get-started/locally/).
+If you are loading checkpoints you trained yourself, use the package versions
+from the training environment when possible.
+
+From the root of the CEBRA-Lens checkout, install the package. Its dependencies
+include CEBRA 0.7.0 or newer.
+
+```bash
+python -m pip install -e .
+```
+
+To run the example notebooks, install the CEBRA dataset and demo extras in
+the same environment and launch Jupyter from the checkout.
+
+```bash
+python -m pip install 'cebra[datasets,demos]>=0.7.0'
+jupyter lab
+```
+
+Select that environment as the notebook kernel. Check GPU access inside the
+kernel with `torch.cuda.is_available()`. The demos use CUDA when it is available.
+
+See the [analysis guide](usage.md) for a small runnable example and
+[repository organization](repo_org.md) for demo data and checkpoints.

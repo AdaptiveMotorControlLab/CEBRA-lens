@@ -9,7 +9,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="generator" content="Docutils 0.18.1: http://docutils.sourceforge.net/" />
 
-    <title>CEBRA-Lens &#8212; CEBRA-Lens</title>
+  
+    <title>CEBRA-Lens</title>
+  
+
   
   
   
@@ -35,6 +38,7 @@
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css" />
     <link rel="stylesheet" type="text/css" href="_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css" />
+    <link rel="stylesheet" type="text/css" href="_static/branding.css" />
     <link rel="stylesheet" type="text/css" href="_static/design-style.4045f2051d55cab465a707391d5b2007.min.css" />
   
   <!-- Pre-loaded scripts that we'll load fully later -->
@@ -62,10 +66,8 @@ const thebe_selector_input = "pre"
 const thebe_selector_output = ".output, .cell_output"
 </script>
     <script async="async" src="_static/sphinx-thebe.js"></script>
-    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
-    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'README';</script>
-    <link rel="shortcut icon" href="_static/logo.jpeg"/>
+    <link rel="shortcut icon" href="_static/cebra-lens.png"/>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="🛠️ Installation" href="docs/docs/installation.html" />
@@ -180,13 +182,14 @@ const thebe_selector_output = ".output, .cell_output"
         <p aria-level="2" class="caption" role="heading"><span class="caption-text">Documentation</span></p>
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="docs/docs/installation.html">🛠️ Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="docs/docs/usage.html">📊 Analyze a representation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="docs/docs/repo_org.html">📚 Repository organization</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples</span></p>
 <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="demos/UsageDemoGENERAL.html">CEBRA-Lens Demo</a></li>
-<li class="toctree-l1"><a class="reference internal" href="demos/UsageDemoVISUAL.html">CEBRA-Lens Demo: 2P visual coding dataset (Allen Institute)</a></li>
-<li class="toctree-l1"><a class="reference internal" href="docs/docs/examples/ModelGenerator.html">Model generation for Allen Visual dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="demos/UsageDemoGENERAL.html">Demo: Hippocampus dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="demos/UsageDemoVISUAL.html">Demo: Visual coding dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="docs/docs/examples/metric_template.html">Custom metric template</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul class="nav bd-sidenav">
@@ -197,7 +200,7 @@ const thebe_selector_output = ".output, .cell_output"
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="docs/CONDUCT.html">Code of Conduct</a></li>
 <li class="toctree-l1"><a class="reference internal" href="docs/CONTRIBUTING.html">Contributing</a></li>
-<li class="toctree-l1"><a class="reference internal" href="docs/README.html">CEBRA-Lens jupyter-book</a></li>
+<li class="toctree-l1"><a class="reference internal" href="docs/README.html">Build the book locally</a></li>
 </ul>
 
     </div>
@@ -393,34 +396,18 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
-<li class="toc-h1 nav-item toc-entry"><a class="reference internal nav-link" href="#">CEBRA-Lens</a><ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#questions-you-can-ask">Questions you can ask</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#quick-start">🛠️ Quick start</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#analysis-methods">🦓🔍 Analysis Methods</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#model-performance-analysis">Model performance analysis</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#layer-visualizations">Layer visualizations</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#population-level-comparison">Population level comparison</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#distance-metrics">Distance metrics</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#capture-representations-and-choose-an-analysis">Capture representations and choose an analysis</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#analysis-methods">🦓🔍 Analysis methods</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#example-notebooks">📓 Example notebooks</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hippocampus">Hippocampus</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#allen-visual-cortex">Allen visual cortex</a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#acknowledgements">Acknowledgements</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#contributing-guide">Contributing Guide</a></li>
 </ul>
-</li>
-<li class="toc-h1 nav-item toc-entry"><a class="reference internal nav-link" href="#demo">Demo</a><ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#usage">📊Usage</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jupyter-notebooks">Jupyter Notebooks</a></li>
-</ul>
-</li>
-</ul>
-</li>
-<li class="toc-h1 nav-item toc-entry"><a class="reference internal nav-link" href="#acknowledgements">Acknowledgements</a></li>
-<li class="toc-h1 nav-item toc-entry"><a class="reference internal nav-link" href="#other-helpful-tips">Other helpful tips:</a><ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#download-dataset">📥 Download dataset</a></li>
-</ul>
-</li>
-<li class="toc-h1 nav-item toc-entry"><a class="reference internal nav-link" href="#contributing-guide">Contributing Guide</a><ul class="visible nav section-nav flex-column">
-</ul>
-</li>
-</ul>
-
             </nav>
         </div>
     </div>
@@ -431,147 +418,153 @@ document.write(`
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section class="tex2jax_ignore mathjax_ignore" id="cebra-lens">
+  <section id="cebra-lens">
 <h1>CEBRA-Lens<a class="headerlink" href="#cebra-lens" title="Permalink to this heading">#</a></h1>
-<img src="https://images.squarespace-cdn.com/content/v1/57f6d51c9f74566f55ecf271/c443da50-49cd-4fcb-a2f3-a5cae2915f51/zebra.png?format=1500w" title="cebra-lens" alt="cebra-lens" width="150" align="right" style="margin-top:80px;" />
-<p>A python library for mechanistic interpretability of CEBRA models</p>
-<p><strong>CEBRA-Lens</strong> is a Python library for analyzing and interpreting neural representations learned by models trained with <a class="reference external" href="https://github.com/AdaptiveMotorControlLab/cebra">CEBRA</a>. It provides tools for mechanistic interpretability, allowing users to probe, visualize, and understand the structure of learned embeddings. The library is designed to support in-depth analysis of representational geometry, feature selectivity, and latent space dynamics in neuroscience and beyond. 👋 We welcome contributions and will continue to expand the library in the coming years.</p>
-<p><a class="reference external" href="https://github.com/AdaptiveMotorControlLab/CEBRA-lens">🦓🔎 CEBRA Lens</a></p>
+<a class="reference internal image-reference" href="_images/cebra-lens.png"><img alt="cebra-lens" class="align-right" src="_images/cebra-lens.png" style="width: 150px;" /></a>
+<p><a class="reference external" href="https://github.com/AdaptiveMotorControlLab/cebra">CEBRA</a> learns representations
+of neural activity. <strong>CEBRA-Lens</strong> captures the input, intermediate layers,
+and final embedding on the same samples so you can see how the model
+organizes that activity. Two models can decode behavior equally well while
+organizing trials differently. Looking across layers can reveal where trials
+start to group by behavior, or where a variable becomes easier for a decoder
+to read out.</p>
+<section id="questions-you-can-ask">
+<h2>Questions you can ask<a class="headerlink" href="#questions-you-can-ask" title="Permalink to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Where does structure emerge?</strong> Use dissimilarity matrices and within- or
+between-condition distances to see where relationships between trials or
+stimuli become apparent.</p></li>
+<li><p><strong>How do representations change across layers and models?</strong> Use CKA to
+compare their geometry on matched samples.</p></li>
+<li><p><strong>What information is explicitly readable at each layer?</strong> Train a probe
+on one split and evaluate it on held-out data. A linear probe tests linear
+readout, and the included KNN decoder tests local readout.</p></li>
+<li><p><strong>What do individual units code for?</strong> Relate unit activations to aligned
+stimuli, behavior, or neural variables to describe their selectivity.</p></li>
+<li><p><strong>How do the training objective and model family shape internal codes?</strong>
+Compare the same measurements across objectives, model families, or runs
+on the same evaluation samples.</p></li>
+</ul>
+</section>
 <section id="quick-start">
 <h2>🛠️ Quick start<a class="headerlink" href="#quick-start" title="Permalink to this heading">#</a></h2>
-<p>🚨 Make sure that the environment in which you trained the CEBRA models in <strong>has the same torch version</strong> as the environment used for CEBRA-Lens.</p>
-<div class="admonition hint">
-<p class="admonition-title">Hint</p>
-<p>Familiar with python packages and conda? Quick Install Guide:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>conda<span class="w"> </span>create<span class="w"> </span>-n<span class="w"> </span>CEBRAlens<span class="w"> </span><span class="nv">python</span><span class="o">=</span><span class="m">3</span>.12
-conda<span class="w"> </span>activate<span class="w"> </span>CEBRAlens
-conda<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span><span class="nv">pytables</span><span class="o">==</span><span class="m">3</span>.8.0
+<p>Follow the <a class="reference internal" href="docs/docs/installation.html"><span class="doc std std-doc">installation guide</span></a> to set up a Python
+environment, then run the small example in the
+<a class="reference internal" href="docs/docs/usage.html"><span class="doc std std-doc">analysis guide</span></a>.</p>
+</section>
+<section id="capture-representations-and-choose-an-analysis">
+<h2>Capture representations and choose an analysis<a class="headerlink" href="#capture-representations-and-choose-an-analysis" title="Permalink to this heading">#</a></h2>
+<p>Pass a fitted CEBRA model and your evaluation data to capture its named layers
+and final embedding. Reuse the same arrays for multiple analyses. CEBRA-Lens
+does not load data: pass your own arrays, or load the demo datasets with
+<code class="docutils literal notranslate"><span class="pre">cebra.datasets.init()</span></code> as the demo notebooks do.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">cebra_lens</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lens</span>
 
-<span class="c1"># install PyTorch with your desired CUDA version - check their website: https://pytorch.org/get-started/locally/</span>
-<span class="c1"># example: GPU version of pytorch for CUDA 11.3</span>
-conda<span class="w"> </span>install<span class="w"> </span>pytorch<span class="w"> </span><span class="nv">cudatoolkit</span><span class="o">=</span><span class="m">11</span>.3<span class="w"> </span>-c<span class="w"> </span>pytorch
+<span class="n">representations</span> <span class="o">=</span> <span class="n">lens</span><span class="o">.</span><span class="n">get_representations</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">neural_data</span><span class="p">,</span> <span class="n">include_input</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">representations</span><span class="o">.</span><span class="n">layers</span><span class="p">))</span>
 
-<span class="c1"># install CEBRA and CEBRA-lens</span>
-pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="s1">&#39;cebra[datasets,demos]&#39;</span>
-pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>cebra_lens
+<span class="n">embedding</span> <span class="o">=</span> <span class="n">representations</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="s2">"embedding"</span><span class="p">]</span>
+<span class="n">labels</span> <span class="o">=</span> <span class="n">representations</span><span class="o">.</span><span class="n">align</span><span class="p">(</span><span class="n">condition_labels</span><span class="p">)</span>
 </pre></div>
 </div>
+<p>Each array has shape <code class="docutils literal notranslate"><span class="pre">(samples,</span> <span class="pre">features)</span></code>. <code class="docutils literal notranslate"><span class="pre">sample_indices</span></code> maps its rows back
+to the original input, including when the encoder omits padding. Use <code class="docutils literal notranslate"><span class="pre">align()</span></code>
+to select the corresponding rows from labels, timestamps, or other metadata.</p>
+<p>Compare the geometry of the input and embedding with CKA. Use
+<code class="docutils literal notranslate"><span class="pre">select_layers()</span></code> to plot an RDM for each on the same samples. For grouped
+layer analysis, <code class="docutils literal notranslate"><span class="pre">compute_metric()</span></code> takes a dictionary that maps each group
+name to one capture or a list of captures, one per run.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">inputs</span> <span class="o">=</span> <span class="n">representations</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="s2">"input"</span><span class="p">]</span>
+<span class="n">similarity</span> <span class="o">=</span> <span class="n">lens</span><span class="o">.</span><span class="n">CKA</span><span class="p">()</span><span class="o">.</span><span class="n">compare</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">embedding</span><span class="p">)</span>
+
+<span class="n">model_runs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"model"</span><span class="p">:</span> <span class="n">representations</span><span class="o">.</span><span class="n">select_layers</span><span class="p">(</span><span class="s2">"input"</span><span class="p">,</span> <span class="s2">"embedding"</span><span class="p">)}</span>
+<span class="n">rdm_metric</span> <span class="o">=</span> <span class="n">lens</span><span class="o">.</span><span class="n">RDM</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">label_types</span><span class="o">=</span><span class="s2">"discrete"</span><span class="p">)</span>
+<span class="n">rdms</span> <span class="o">=</span> <span class="n">lens</span><span class="o">.</span><span class="n">compute_metric</span><span class="p">(</span><span class="n">model_runs</span><span class="p">,</span> <span class="n">rdm_metric</span><span class="p">)</span>
+<span class="n">lens</span><span class="o">.</span><span class="n">plot_metric</span><span class="p">(</span><span class="n">rdms</span><span class="p">,</span> <span class="n">rdm_metric</span><span class="p">,</span> <span class="n">titles</span><span class="o">=</span><span class="p">[</span><span class="s2">"Input"</span><span class="p">,</span> <span class="s2">"Embedding"</span><span class="p">])</span>
+</pre></div>
 </div>
+<p>CKA also accepts arrays with different feature counts from different models,
+as long as their rows describe the same samples in the same order. For decoding,
+capture each split separately and pass the selected layers and aligned targets
+to <code class="docutils literal notranslate"><span class="pre">lens.decoding</span></code> or your own decoder.</p>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">session_id</span></code> when selecting a session. For solvers that align sessions
+during inference, pass the neural arrays and <code class="docutils literal notranslate"><span class="pre">alignment_labels</span></code> in the same
+session order. The selected session supplies the sample indices, and
+<code class="docutils literal notranslate"><span class="pre">layers[&quot;input&quot;]</span></code> contains the aligned, concatenated channels when requested.
+For held-out decoding with <code class="docutils literal notranslate"><span class="pre">lens.Decoding</span></code>, supply <code class="docutils literal notranslate"><span class="pre">train_alignment_labels</span></code>
+and <code class="docutils literal notranslate"><span class="pre">test_alignment_labels</span></code> separately when the target is unavailable at
+inference.</p>
 </section>
 <section id="analysis-methods">
-<h2>🦓🔍 Analysis Methods<a class="headerlink" href="#analysis-methods" title="Permalink to this heading">#</a></h2>
-<p>Implemented mechanistic interpretability methods for neural representation analysis are presented below.</p>
-<section id="model-performance-analysis">
-<h3>Model performance analysis<a class="headerlink" href="#model-performance-analysis" title="Permalink to this heading">#</a></h3>
+<h2>🦓🔍 Analysis methods<a class="headerlink" href="#analysis-methods" title="Permalink to this heading">#</a></h2>
 <ul class="simple">
-<li><p>Model decoding metrics:</p>
-<ul>
-<li><p>average <span class="math notranslate nohighlight">\(R^2\)</span> score across labels</p></li>
-<li><p><span class="math notranslate nohighlight">\(R^2\)</span> score per label</p></li>
-<li><p>error score per label</p></li>
+<li><p><strong>Decoding.</strong> Evaluate a KNN decoder on held-out data for a selected layer.
+Get per-target scores, errors, and predictions, using R² and median absolute
+error for regression or accuracy and misclassification rate for
+classification. Each label column is one target; <code class="docutils literal notranslate"><span class="pre">label_types</span></code> names each
+as regression or classification, since integer-valued targets such as frame
+indices are otherwise decoded as classes.</p></li>
+<li><p><strong>Layer visualization.</strong> Plot individual unit activations, the first three
+embedding coordinates, or a t-SNE projection. <a class="reference external" href="https://arxiv.org/abs/2201.00005">t-SNE analysis</a></p></li>
+<li><p><strong>Centered Kernel Alignment (CKA).</strong> Compare the geometry of layers on
+matched samples, including across models. <a class="reference external" href="https://arxiv.org/abs/2210.16156">CKA example in model comparison</a></p></li>
+<li><p><strong>Representational dissimilarity matrices (RDMs).</strong> Plot pairwise distances
+between selected samples and, optionally, compare with a reference matrix
+based on their conditions. <a class="reference external" href="https://www.frontiersin.org/journals/systems-neuroscience/articles/10.3389/neuro.06.004.2008/full">Representational similarity analysis</a></p></li>
+<li><p><strong>Distance metrics.</strong> Measure how representations vary within condition
+bins, between bins, or across repeated stimulus presentations.</p></li>
 </ul>
-</li>
-</ul>
-<p>Additionally, there is the possibility to analyze the decoding performance of each layer embeddings.</p>
-</section>
-<section id="layer-visualizations">
-<h3>Layer visualizations<a class="headerlink" href="#layer-visualizations" title="Permalink to this heading">#</a></h3>
-<ul class="simple">
-<li><p>single unit activation - plotting the activation value for each neural network unit</p></li>
-<li><p>high-dimensional embedding of population activity - 3D scatter plot using the first 3 dimensions</p></li>
-<li><p>low-dimensional embedding of population activity with a 3 component tSNE (<a class="reference external" href="https://arxiv.org/abs/2201.00005">Cai &amp; Ma, arXiv, 2022</a>)</p></li>
-</ul>
-</section>
-<section id="population-level-comparison">
-<h3>Population level comparison<a class="headerlink" href="#population-level-comparison" title="Permalink to this heading">#</a></h3>
-<ul>
-<li><p>Central Kernal Alignment (CKA) (<a class="reference external" href="https://arxiv.org/abs/2210.16156">Kim et al., arXiv, 2022</a>)</p>
-<p>This method allows for the comparison of corresponding layers for different models.</p>
-</li>
-<li><p>Representational Dissmilarity Matrix (RDM) (<a class="reference external" href="https://www.frontiersin.org/journals/systems-neuroscience/articles/10.3389/neuro.06.004.2008/full">Kriegeskorte et al., Frontiers in Systems Neuroscience, 2008</a>)</p>
-<p>This method investigates population-level representations in competing models. This is done by calculating the correlation or cosine distance for each stimuli between the embeddings of a particular layer of a model.
-Possible plots for this analysis:</p>
-<ul class="simple">
-<li><p>plot model layer RDM</p></li>
-<li><p>plot correlation with Oracle RDM across layers</p></li>
-</ul>
-</li>
-</ul>
-</section>
-<section id="distance-metrics">
-<h3>Distance metrics<a class="headerlink" href="#distance-metrics" title="Permalink to this heading">#</a></h3>
-<p>These analyses quantify the change in the distance calculated per layer in a model. The distances which are implemented in this codebase are:</p>
-<ul class="simple">
-<li><p>intra-class distance</p></li>
-<li><p>inter-class distance</p></li>
-<li><p>inter-repetition distance (only relevant if the model was trained on a dataset where there is repeating stimuli)</p></li>
-</ul>
-<img src="https://images.squarespace-cdn.com/content/v1/57f6d51c9f74566f55ecf271/4e8eaca2-e14a-4a46-aba5-702775ad2797/abstractfig.png?format=1500w" alt="analysis">
-</section>
-</section>
-</section>
-<section class="tex2jax_ignore mathjax_ignore" id="demo">
-<h1>Demo<a class="headerlink" href="#demo" title="Permalink to this heading">#</a></h1>
-<p>The current version of CEBRA-Lens supports specific analysis on the Allen Institute visual coding dataset (<a class="reference external" href="https://www.nature.com/articles/s41593-019-0550-9">DeVries et al, Nature Neuro., 2020</a>) and Hippocampus dataset (<a class="reference external" href="https://www.science.org/doi/full/10.1126/science.aad1935">Grosmark &amp; Buzáki, Science, 2016</a>), and for general analysis on other datasets. See the example notebooks we provide.</p>
-<section id="usage">
-<h2>📊Usage<a class="headerlink" href="#usage" title="Permalink to this heading">#</a></h2>
-<p>The CEBRA-Lens package allows for analyzing the embeddings of CEBRA models, but also offers the functionality of comparing embeddings and behavior through layers between models. For this purpose the code logic is centered around “metric classes”. Before every analysis you first must initalize the corresponding metric class with the necessary arguments, and then to compute the metric the overhead function <code class="docutils literal notranslate"><span class="pre">compute_metric(data,</span> <span class="pre">metric_class)</span></code> needs to be called, this is the same for plotting, <code class="docutils literal notranslate"><span class="pre">plot_metric(data,</span> <span class="pre">metric_class)</span></code>.
-For example:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">interbin_class</span> <span class="o">=</span> <span class="n">lens</span><span class="o">.</span><span class="n">Distance</span><span class="p">(</span>
-<span class="n">data</span><span class="o">=</span><span class="n">train_data</span><span class="p">,</span>
-<span class="n">label</span><span class="o">=</span><span class="n">train_label</span><span class="p">,</span>
-<span class="n">dataset_label</span><span class="o">=</span><span class="n">dataset_label</span><span class="p">,</span>
-<span class="n">metric</span><span class="o">=</span><span class="n">metric</span><span class="p">,</span>
-<span class="n">distance_label</span><span class="o">=</span><span class="s2">&quot;interbin&quot;</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="n">interbin_dict</span> <span class="o">=</span> <span class="n">lens</span><span class="o">.</span><span class="n">compute_metric</span><span class="p">(</span>
-    <span class="n">activations_dict</span><span class="p">,</span>
-    <span class="n">interbin_class</span>
-<span class="p">)</span>
-<span class="n">fig</span> <span class="o">=</span> <span class="n">lens</span><span class="o">.</span><span class="n">plot_metric</span><span class="p">(</span>
-    <span class="n">interbin_dict</span><span class="p">,</span> 
-    <span class="n">interbin_class</span><span class="p">,</span> 
-    <span class="n">title</span><span class="o">=</span><span class="s2">&quot;Inter-bin distance&quot;</span>
-<span class="p">)</span>
+<p>Decoding, RDMs, and distances read each label column as <code class="docutils literal notranslate"><span class="pre">&quot;continuous&quot;</span></code> or
+<code class="docutils literal notranslate"><span class="pre">&quot;discrete&quot;</span></code>. RDMs and distances group samples into conditions: one per value
+of a discrete column, and <code class="docutils literal notranslate"><span class="pre">num_bins</span></code> equal-width bins of a continuous one.
+Several columns combine into joint conditions, such as position bins by
+running direction. Pass <code class="docutils literal notranslate"><span class="pre">label_types</span></code> when the inferred type is wrong:
+integer-valued labels such as frame indices are otherwise read as discrete.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">lens</span><span class="o">.</span><span class="n">RDM</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">frames</span><span class="p">,</span> <span class="n">label_types</span><span class="o">=</span><span class="s2">"continuous"</span><span class="p">,</span> <span class="n">num_bins</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span>
+<span class="n">lens</span><span class="o">.</span><span class="n">Distance</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">frames</span><span class="p">,</span> <span class="n">label_types</span><span class="o">=</span><span class="s2">"continuous"</span><span class="p">,</span> <span class="n">num_bins</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
+              <span class="n">distance_label</span><span class="o">=</span><span class="s2">"interrep"</span><span class="p">,</span> <span class="n">repetitions</span><span class="o">=</span><span class="n">movie_repeat</span><span class="p">)</span>
 </pre></div>
 </div>
-<section id="jupyter-notebooks">
-<h3>Jupyter Notebooks<a class="headerlink" href="#jupyter-notebooks" title="Permalink to this heading">#</a></h3>
+<p>See the <a class="reference internal" href="docs/docs/api/metrics.html"><span class="doc std std-doc">metrics API</span></a> and
+<a class="reference internal" href="docs/docs/examples/metric_template.html"><span class="doc std std-doc">custom metric template</span></a>.</p>
+</section>
+<section id="example-notebooks">
+<h2>📓 Example notebooks<a class="headerlink" href="#example-notebooks" title="Permalink to this heading">#</a></h2>
+<section id="hippocampus">
+<h3>Hippocampus<a class="headerlink" href="#hippocampus" title="Permalink to this heading">#</a></h3>
+<p>Decode position on a linear track and compare representations across track
+positions and running directions. <a class="reference internal" href="demos/UsageDemoGENERAL.html"><span class="doc std std-doc">Hippocampus demo</span></a> · <a class="reference external" href="https://www.science.org/doi/full/10.1126/science.aad1935">Dataset study</a></p>
+<p><img alt="Hippocampus demo summary showing embeddings, CKA, position decoding, reference RDM correlation, and within-condition distances" src="_images/hippocampus-summary.png" /></p>
+</section>
+<section id="allen-visual-cortex">
+<h3>Allen visual cortex<a class="headerlink" href="#allen-visual-cortex" title="Permalink to this heading">#</a></h3>
+<p>Decode movie frames and compare representations across movie intervals and
+stimulus repetitions. <a class="reference internal" href="demos/UsageDemoVISUAL.html"><span class="doc std std-doc">Allen visual demo</span></a> · <a class="reference external" href="https://www.nature.com/articles/s41593-019-0550-9">Dataset study</a></p>
+<p><img alt="Allen visual cortex demo summary showing embeddings, CKA, frame decoding, reference RDM correlation, and within-condition distances" src="_images/allen-visual-summary.png" /></p>
+<p>Both notebooks load the archived baseline and trained runs 1–4 for
+single-session and multi-session CEBRA. For Unified CEBRA, they use one trained
+encoder shared across all animals and one untrained control. Set
+<code class="docutils literal notranslate"><span class="pre">retrain</span> <span class="pre">=</span> <span class="pre">True</span></code> to use local fits for all three model families.
+<a class="reference internal" href="docs/docs/repo_org.html"><span class="doc std std-doc">Demo data and setup</span></a> · <a class="reference external" href="https://zenodo.org/records/15737779">Pretrained models on Zenodo</a></p>
+</section>
+</section>
+<section id="acknowledgements">
+<h2>Acknowledgements<a class="headerlink" href="#acknowledgements" title="Permalink to this heading">#</a></h2>
 <ul class="simple">
-<li><p>UsageDemoVISUAL: analysis on the Allen visual dataset, <a class="reference external" href="https://github.com/AdaptiveMotorControlLab/CEBRA-lens/blob/main/demos/UsageDemoVISUAL.ipynb">here</a>.</p></li>
-<li><p>UsageDemoGENERAL: analysis on the Hippocampus dataset, but without specific dataset functions, <a class="reference external" href="https://github.com/AdaptiveMotorControlLab/CEBRA-lens/blob/main/demos/UsageDemoGENERAL.ipynb">here</a>.</p></li>
-</ul>
-<p>These two notebooks showcase the different approach when analyzing a pre-defined dataset and a non-defined dataset.</p>
-</section>
-</section>
-</section>
-<section class="tex2jax_ignore mathjax_ignore" id="acknowledgements">
-<h1>Acknowledgements<a class="headerlink" href="#acknowledgements" title="Permalink to this heading">#</a></h1>
-<ul class="simple">
-<li><p>This repository contains the code for <a class="reference external" href="https://github.com/eloisehabek">Eloise’s</a> semester’s project “Engineering software for neural representation analysis”(SPRING 2025),
-building on <a class="reference external" href="https://github.com/riccardoprog">Riccardo’s</a> semester project “Exploring nonlinear encoders for robust vision decoding” (FALL 2024).</p></li>
-<li><p>The work was supervised by <a class="reference external" href="https://github.com/CeliaBenquet">Célia Benquet</a> and <a class="reference external" href="https://github.com/MMathisLab">Mackenzie Mathis</a> at the Mathis Laboratory of Adaptive Intelligence.</p></li>
+<li><p>This repository contains code from <a class="reference external" href="https://github.com/eloisehabek">Eloise Habek</a>’s
+semester project <em>Engineering software for neural representation analysis</em>
+(Spring 2025), which built on <a class="reference external" href="https://github.com/riccardoprog">Riccardo Carpineto</a>’s
+semester project <em>Exploring nonlinear encoders for robust vision decoding</em>
+(Fall 2024).</p></li>
+<li><p><a class="reference external" href="https://github.com/anandawolz">Ananda Wolz</a> completed the master’s thesis
+<em>CEBRA-Lens: Interpreting Joint-Models of Neural and Behavioral Data</em> (Spring 2025).</p></li>
+<li><p>The works were supervised by <a class="reference external" href="https://github.com/CeliaBenquet">Célia Benquet</a> and <a class="reference external" href="https://github.com/MMathisLab">Mackenzie Mathis</a> at the <a class="reference external" href="https://mlabofai.org">M-Lab of Adaptive Intelligence</a>.</p></li>
 <li><p>We thank the <a class="reference external" href="https://elifesciences.org/articles/81499">DeepDraw project</a> for some <a class="reference external" href="https://github.com/amathislab/DeepDraw">source code</a> and analysis methods.</p></li>
 </ul>
 </section>
-<section class="tex2jax_ignore mathjax_ignore" id="other-helpful-tips">
-<h1>Other helpful tips:<a class="headerlink" href="#other-helpful-tips" title="Permalink to this heading">#</a></h1>
-<section id="download-dataset">
-<h2>📥 Download dataset<a class="headerlink" href="#download-dataset" title="Permalink to this heading">#</a></h2>
-<p>The <code class="docutils literal notranslate"><span class="pre">utils.py</span></code> file contains a overarching <code class="docutils literal notranslate"><span class="pre">get_data</span></code> function which checks for a pre-defined dataset label and accordingly loads the data based on specific functions for the dataset. If you want to load data from a non-defined dataset, you need to first import the loading function inside the <code class="docutils literal notranslate"><span class="pre">utils.py</span></code> file as so:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">.utils_new</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_datasets</span> <span class="k">as</span> <span class="n">get_datasets_new</span>
-</pre></div>
-</div>
-<p>then add an if clause for your new dataset:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">elif</span> <span class="n">dataset_label</span> <span class="o">==</span> <span class="s2">&quot;new_dataset&quot;</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">get_datasets_new</span><span class="p">(</span><span class="n">session_id</span><span class="o">=</span><span class="n">session_id</span><span class="p">)</span>
-</pre></div>
-</div>
-<p>This is briefly repeated in the usage demo notebooks.</p>
-</section>
-</section>
-<section class="tex2jax_ignore mathjax_ignore" id="contributing-guide">
-<h1>Contributing Guide<a class="headerlink" href="#contributing-guide" title="Permalink to this heading">#</a></h1>
+<section id="contributing-guide">
+<h2>Contributing Guide<a class="headerlink" href="#contributing-guide" title="Permalink to this heading">#</a></h2>
+<p>👋 Contributions are welcome.</p>
 <ol class="arabic">
 <li><p><strong>Fork the repository</strong> and create a new branch:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </span>your-feature-name
@@ -579,21 +572,14 @@ building on <a class="reference external" href="https://github.com/riccardoprog"
 </div>
 </li>
 <li><p><strong>Make your changes</strong> and ensure they are well-tested and well-documented.</p></li>
-<li><p><strong>Format your code</strong> using <code class="docutils literal notranslate"><span class="pre">isort</span></code> and <code class="docutils literal notranslate"><span class="pre">yapf</span></code>:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>isort<span class="w"> </span>.
-yapf<span class="w"> </span>-i<span class="w"> </span>-p<span class="w"> </span>-r<span class="w"> </span>cebra_lens
-yapf<span class="w"> </span>-i<span class="w"> </span>-p<span class="w"> </span>-r<span class="w"> </span>tests
-</pre></div>
-</div>
-</li>
-</ol>
-<p>or the <code class="docutils literal notranslate"><span class="pre">make</span></code> command:</p>
+<li><p><strong>Format your Python code</strong> with the same Black version used in CI.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>make<span class="w"> </span>format
 </pre></div>
 </div>
-<ol class="arabic simple" start="4">
+</li>
 <li><p><strong>Open a Pull Request</strong> to the <code class="docutils literal notranslate"><span class="pre">main</span></code> branch with a clear description of your changes.</p></li>
 </ol>
+</section>
 <div class="toctree-wrapper compound">
 </div>
 <div class="toctree-wrapper compound">
@@ -659,34 +645,18 @@ yapf<span class="w"> </span>-i<span class="w"> </span>-p<span class="w"> </span>
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h1 nav-item toc-entry"><a class="reference internal nav-link" href="#">CEBRA-Lens</a><ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#questions-you-can-ask">Questions you can ask</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#quick-start">🛠️ Quick start</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#analysis-methods">🦓🔍 Analysis Methods</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#model-performance-analysis">Model performance analysis</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#layer-visualizations">Layer visualizations</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#population-level-comparison">Population level comparison</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#distance-metrics">Distance metrics</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#capture-representations-and-choose-an-analysis">Capture representations and choose an analysis</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#analysis-methods">🦓🔍 Analysis methods</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#example-notebooks">📓 Example notebooks</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hippocampus">Hippocampus</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#allen-visual-cortex">Allen visual cortex</a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#acknowledgements">Acknowledgements</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#contributing-guide">Contributing Guide</a></li>
 </ul>
-</li>
-<li class="toc-h1 nav-item toc-entry"><a class="reference internal nav-link" href="#demo">Demo</a><ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#usage">📊Usage</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jupyter-notebooks">Jupyter Notebooks</a></li>
-</ul>
-</li>
-</ul>
-</li>
-<li class="toc-h1 nav-item toc-entry"><a class="reference internal nav-link" href="#acknowledgements">Acknowledgements</a></li>
-<li class="toc-h1 nav-item toc-entry"><a class="reference internal nav-link" href="#other-helpful-tips">Other helpful tips:</a><ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#download-dataset">📥 Download dataset</a></li>
-</ul>
-</li>
-<li class="toc-h1 nav-item toc-entry"><a class="reference internal nav-link" href="#contributing-guide">Contributing Guide</a><ul class="visible nav section-nav flex-column">
-</ul>
-</li>
-</ul>
-
   </nav></div>
 
 </div></div>

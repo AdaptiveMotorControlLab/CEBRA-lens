@@ -8,7 +8,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+    
     <title>Index &#8212; CEBRA-Lens</title>
+  
+
   
   
   
@@ -34,6 +38,7 @@
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css" />
     <link rel="stylesheet" type="text/css" href="_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css" />
+    <link rel="stylesheet" type="text/css" href="_static/branding.css" />
     <link rel="stylesheet" type="text/css" href="_static/design-style.4045f2051d55cab465a707391d5b2007.min.css" />
   
   <!-- Pre-loaded scripts that we'll load fully later -->
@@ -62,7 +67,7 @@ const thebe_selector_output = ".output, .cell_output"
 </script>
     <script async="async" src="_static/sphinx-thebe.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'genindex';</script>
-    <link rel="shortcut icon" href="_static/logo.jpeg"/>
+    <link rel="shortcut icon" href="_static/cebra-lens.png"/>
     <link rel="index" title="Index" href="#" />
     <link rel="search" title="Search" href="search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -176,13 +181,14 @@ const thebe_selector_output = ".output, .cell_output"
         <p aria-level="2" class="caption" role="heading"><span class="caption-text">Documentation</span></p>
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="docs/docs/installation.html">🛠️ Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="docs/docs/usage.html">📊 Analyze a representation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="docs/docs/repo_org.html">📚 Repository organization</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples</span></p>
 <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="demos/UsageDemoGENERAL.html">CEBRA-Lens Demo</a></li>
-<li class="toctree-l1"><a class="reference internal" href="demos/UsageDemoVISUAL.html">CEBRA-Lens Demo: 2P visual coding dataset (Allen Institute)</a></li>
-<li class="toctree-l1"><a class="reference internal" href="docs/docs/examples/ModelGenerator.html">Model generation for Allen Visual dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="demos/UsageDemoGENERAL.html">Demo: Hippocampus dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="demos/UsageDemoVISUAL.html">Demo: Visual coding dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="docs/docs/examples/metric_template.html">Custom metric template</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul class="nav bd-sidenav">
@@ -193,7 +199,7 @@ const thebe_selector_output = ".output, .cell_output"
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="docs/CONDUCT.html">Code of Conduct</a></li>
 <li class="toctree-l1"><a class="reference internal" href="docs/CONTRIBUTING.html">Contributing</a></li>
-<li class="toctree-l1"><a class="reference internal" href="docs/README.html">CEBRA-Lens jupyter-book</a></li>
+<li class="toctree-l1"><a class="reference internal" href="docs/README.html">Build the book locally</a></li>
 </ul>
 
     </div>
@@ -348,15 +354,14 @@ document.write(`
 
 <div class="genindex-jumpbox">
  <a href="#A"><strong>A</strong></a>
- | <a href="#B"><strong>B</strong></a>
  | <a href="#C"><strong>C</strong></a>
  | <a href="#D"><strong>D</strong></a>
- | <a href="#E"><strong>E</strong></a>
  | <a href="#F"><strong>F</strong></a>
  | <a href="#G"><strong>G</strong></a>
  | <a href="#I"><strong>I</strong></a>
  | <a href="#L"><strong>L</strong></a>
  | <a href="#M"><strong>M</strong></a>
+ | <a href="#N"><strong>N</strong></a>
  | <a href="#O"><strong>O</strong></a>
  | <a href="#P"><strong>P</strong></a>
  | <a href="#R"><strong>R</strong></a>
@@ -369,6 +374,8 @@ document.write(`
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="docs/docs/api/helpers.html#cebra_lens.activations.aggregate_activations">aggregate_activations() (in module cebra_lens.activations)</a>
 </li>
+      <li><a href="docs/docs/api/helpers.html#cebra_lens.representations.Representations.align">align() (Representations method)</a>
+</li>
       <li><a href="docs/docs/api/helpers.html#cebra_lens.utils_plot.DecodingPlot.axis">axis (DecodingPlot attribute)</a>
 
       <ul>
@@ -379,14 +386,6 @@ document.write(`
         <li><a href="docs/docs/api/helpers.html#cebra_lens.utils_plot.RDMPlotOracle.axis">(RDMPlotOracle attribute)</a>
 </li>
       </ul></li>
-  </ul></td>
-</tr></table>
-
-<h2 id="B">B</h2>
-<table style="width: 100%" class="indextable genindextable"><tr>
-  <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.rdm_metric.RDM.bool_oracle">bool_oracle (RDM attribute)</a>
-</li>
   </ul></td>
 </tr></table>
 
@@ -429,12 +428,28 @@ document.write(`
 </li>
       </ul></li>
       <li>
+    cebra_lens.quantification.tsne
+
+      <ul>
+        <li><a href="docs/docs/api/metrics.html#module-cebra_lens.quantification.tsne">module</a>
+</li>
+      </ul></li>
+      <li>
+    cebra_lens.representations
+
+      <ul>
+        <li><a href="docs/docs/api/helpers.html#module-cebra_lens.representations">module</a>
+</li>
+      </ul></li>
+      <li>
     cebra_lens.utils
 
       <ul>
         <li><a href="docs/docs/api/helpers.html#module-cebra_lens.utils">module</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     cebra_lens.utils_plot
 
@@ -442,13 +457,13 @@ document.write(`
         <li><a href="docs/docs/api/helpers.html#module-cebra_lens.utils_plot">module</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.cka_metric.CKA.center_gram">center_gram() (CKA method)</a>
 </li>
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.cka_metric.CKA">CKA (class in cebra_lens.quantification.cka_metric)</a>
 </li>
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.cka_metric.CKA.cka">cka() (CKA method)</a>
+</li>
+      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.cka_metric.CKA.compare">compare() (CKA method)</a>
 </li>
       <li><a href="docs/docs/api/helpers.html#cebra_lens.utils_plot.compare_embeddings_layers">compare_embeddings_layers() (in module cebra_lens.utils_plot)</a>
 </li>
@@ -462,6 +477,8 @@ document.write(`
         <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.distance.Distance.compute">(Distance method)</a>
 </li>
         <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.rdm_metric.RDM.compute">(RDM method)</a>
+</li>
+        <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.tsne.Tsne.compute">(Tsne method)</a>
 </li>
       </ul></li>
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.distance.DistanceMetric.compute_centroid">compute_centroid() (DistanceMetric method)</a>
@@ -482,24 +499,14 @@ document.write(`
         <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.rdm_metric.RDM.data">(RDM attribute)</a>
 </li>
       </ul></li>
-      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.decoder.Decoding.dataset_label">dataset_label (Decoding attribute)</a>
-
-      <ul>
-        <li><a href="docs/docs/api/helpers.html#cebra_lens.utils_plot.DecodingPlot.dataset_label">(DecodingPlot attribute)</a>
+      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.decoder.DecodeResult">DecodeResult (class in cebra_lens.quantification.decoder)</a>
 </li>
-        <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.distance.Distance.dataset_label">(Distance attribute)</a>
-</li>
-        <li><a href="docs/docs/api/helpers.html#cebra_lens.utils_plot.ModelDecodingPlot.dataset_label">(ModelDecodingPlot attribute)</a>
-</li>
-        <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.rdm_metric.RDM.dataset_label">(RDM attribute)</a>
-</li>
-      </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.decoder.Decoding">Decoding (class in cebra_lens.quantification.decoder)</a>
 </li>
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.decoder.decoding">decoding() (in module cebra_lens.quantification.decoder)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="docs/docs/api/helpers.html#cebra_lens.utils_plot.DecodingPlot">DecodingPlot (class in cebra_lens.utils_plot)</a>
 </li>
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.distance.Distance">Distance (class in cebra_lens.quantification.distance)</a>
@@ -509,14 +516,6 @@ document.write(`
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.distance.DistanceMetric">DistanceMetric (class in cebra_lens.quantification.distance)</a>
 </li>
       <li><a href="docs/docs/api/helpers.html#cebra_lens.utils_plot.DistancePlot">DistancePlot (class in cebra_lens.utils_plot)</a>
-</li>
-  </ul></td>
-</tr></table>
-
-<h2 id="E">E</h2>
-<table style="width: 100%" class="indextable genindextable"><tr>
-  <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="docs/docs/api/helpers.html#cebra_lens.utils.extract_label">extract_label() (in module cebra_lens.utils)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -546,7 +545,7 @@ document.write(`
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="docs/docs/api/helpers.html#cebra_lens.activations.get_cut_indices">get_cut_indices() (in module cebra_lens.activations)</a>
 </li>
-      <li><a href="docs/docs/api/helpers.html#cebra_lens.utils.get_data">get_data() (in module cebra_lens.utils)</a>
+      <li><a href="docs/docs/api/helpers.html#cebra_lens.representations.get_representations">get_representations() (in module cebra_lens.representations)</a>
 </li>
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.cka_metric.CKA.gram_linear">gram_linear() (CKA method)</a>
 </li>
@@ -564,20 +563,14 @@ document.write(`
         <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.distance.Intrabin.indices">(Intrabin attribute)</a>
 </li>
       </ul></li>
-      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.distance.Interbin">Interbin (class in cebra_lens.quantification.distance)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.distance.Interbin">Interbin (class in cebra_lens.quantification.distance)</a>
+</li>
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.distance.Interrep">Interrep (class in cebra_lens.quantification.distance)</a>
 </li>
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.distance.Intrabin">Intrabin (class in cebra_lens.quantification.distance)</a>
 </li>
-      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.distance.Distance.is_discrete_labels">is_discrete_labels (Distance attribute)</a>
-
-      <ul>
-        <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.rdm_metric.RDM.is_discrete_labels">(RDM attribute)</a>
-</li>
-      </ul></li>
   </ul></td>
 </tr></table>
 
@@ -596,10 +589,14 @@ document.write(`
       </ul></li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.distance.Distance.label_ind">label_ind (Distance attribute)</a>
+      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.decoder.DecodeResult.label_types">label_types (DecodeResult attribute)</a>
 
       <ul>
-        <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.rdm_metric.RDM.label_ind">(RDM attribute)</a>
+        <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.decoder.Decoding.label_types">(Decoding attribute)</a>
+</li>
+        <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.distance.Distance.label_types">(Distance attribute)</a>
+</li>
+        <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.rdm_metric.RDM.label_types">(RDM attribute)</a>
 </li>
       </ul></li>
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.decoder.Decoding.layer_type">layer_type (Decoding attribute)</a>
@@ -626,8 +623,6 @@ document.write(`
 </li>
       <li><a href="docs/docs/api/helpers.html#cebra_lens.utils_plot.ModelDecodingPlot">ModelDecodingPlot (class in cebra_lens.utils_plot)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     module
 
@@ -642,11 +637,31 @@ document.write(`
 </li>
         <li><a href="docs/docs/api/metrics.html#module-cebra_lens.quantification.rdm_metric">cebra_lens.quantification.rdm_metric</a>
 </li>
+        <li><a href="docs/docs/api/metrics.html#module-cebra_lens.quantification.tsne">cebra_lens.quantification.tsne</a>
+</li>
+        <li><a href="docs/docs/api/helpers.html#module-cebra_lens.representations">cebra_lens.representations</a>
+</li>
         <li><a href="docs/docs/api/helpers.html#module-cebra_lens.utils">cebra_lens.utils</a>
 </li>
         <li><a href="docs/docs/api/helpers.html#module-cebra_lens.utils_plot">cebra_lens.utils_plot</a>
 </li>
       </ul></li>
+  </ul></td>
+</tr></table>
+
+<h2 id="N">N</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.distance.Distance.num_bins">num_bins (Distance attribute)</a>
+
+      <ul>
+        <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.rdm_metric.RDM.num_bins">(RDM attribute)</a>
+</li>
+      </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.tsne.Tsne.num_samples">num_samples (Tsne attribute)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -661,7 +676,7 @@ document.write(`
       </ul></li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.decoder.Decoding.output_only">output_only (Decoding attribute)</a>
+      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.decoder.DecodeResult.overall_score">overall_score (DecodeResult attribute)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -670,6 +685,10 @@ document.write(`
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="docs/docs/api/helpers.html#cebra_lens.utils_plot.ModelDecodingPlot.palette">palette (ModelDecodingPlot attribute)</a>
+</li>
+      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.decoder.DecodeResult.per_label_error">per_label_error (DecodeResult attribute)</a>
+</li>
+      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.decoder.DecodeResult.per_label_score">per_label_score (DecodeResult attribute)</a>
 </li>
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.cka_metric.CKA.plot">plot() (CKA method)</a>
 
@@ -693,6 +712,8 @@ document.write(`
         <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.rdm_metric.RDM.plot">(RDM method)</a>
 </li>
         <li><a href="docs/docs/api/helpers.html#cebra_lens.utils_plot.RDMPlotOracle.plot">(RDMPlotOracle method)</a>
+</li>
+        <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.tsne.Tsne.plot">(Tsne method)</a>
 </li>
       </ul></li>
   </ul></td>
@@ -723,6 +744,8 @@ document.write(`
 </li>
       <li><a href="docs/docs/api/helpers.html#cebra_lens.utils_plot.plot_rdm_correlation">plot_rdm_correlation() (in module cebra_lens.utils_plot)</a>
 </li>
+      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.decoder.DecodeResult.predictions">predictions (DecodeResult attribute)</a>
+</li>
       <li><a href="docs/docs/api/helpers.html#cebra_lens.activations.process_activations">process_activations() (in module cebra_lens.activations)</a>
 </li>
   </ul></td>
@@ -737,8 +760,12 @@ document.write(`
 </li>
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.distance.Interrep.repetition_indices">repetition_indices (Interrep attribute)</a>
 </li>
+      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.distance.Distance.repetitions">repetitions (Distance attribute)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="docs/docs/api/helpers.html#cebra_lens.representations.Representations">Representations (class in cebra_lens.representations)</a>
+</li>
       <li><a href="docs/docs/api/helpers.html#cebra_lens.utils_plot.DecodingPlot.results_dict">results_dict (DecodingPlot attribute)</a>
 
       <ul>
@@ -755,13 +782,19 @@ document.write(`
 <h2 id="S">S</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.rdm_metric.RDM.samples_per_bin">samples_per_bin (RDM attribute)</a>
+</li>
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.distance.DistanceMetric.scale_embedding">scale_embedding() (DistanceMetric method)</a>
+</li>
+      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.rdm_metric.RDM.seed">seed (RDM attribute)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="docs/docs/api/helpers.html#cebra_lens.representations.Representations.select_layers">select_layers() (Representations method)</a>
+</li>
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.decoder.Decoding.session_id">session_id (Decoding attribute)</a>
 </li>
-      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.decoder.Decoding.set_output_only">set_output_only() (Decoding method)</a>
+      <li><a href="docs/docs/api/helpers.html#cebra_lens.utils_plot.style">style() (in module cebra_lens.utils_plot)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -786,6 +819,8 @@ document.write(`
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.decoder.Decoding.train_data">train_data (Decoding attribute)</a>
 </li>
       <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.decoder.Decoding.train_label">train_label (Decoding attribute)</a>
+</li>
+      <li><a href="docs/docs/api/metrics.html#cebra_lens.quantification.tsne.Tsne">Tsne (class in cebra_lens.quantification.tsne)</a>
 </li>
   </ul></td>
 </tr></table>
