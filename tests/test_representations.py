@@ -1,6 +1,5 @@
 """Check that named representations can be reused by different metrics."""
 
-import cebra
 import numpy as np
 import pytest
 
@@ -54,18 +53,19 @@ def test_grouped_tsne_uses_capture_sample_axis(monkeypatch):
 
 
 @pytest.mark.parametrize("architecture", ["offset1-model", "offset10-model"])
-def test_capture_preserves_sample_indices_and_composes_with_metrics(architecture):
+def test_capture_preserves_sample_indices_and_composes_with_metrics(
+    architecture, make_cebra_estimator
+):
     rng = np.random.default_rng(10)
     train = rng.normal(size=(64, 5)).astype(np.float32)
     test = rng.normal(size=(48, 5)).astype(np.float32)
-    model = cebra.CEBRA(
+    model = make_cebra_estimator(
+        data=train,
         model_architecture=architecture,
-        max_iterations=2,
         batch_size=12,
         output_dimension=3,
         pad_before_transform=False,
-        device="cpu",
-    ).fit(train, train[:, 0])
+    )
 
     captured = lens.get_representations(model, test, include_input=True)
     expected = model.transform(test)
@@ -93,10 +93,14 @@ def test_capture_preserves_sample_indices_and_composes_with_metrics(architecture
 
 
 @pytest.mark.parametrize("regularized", [False, True])
-def test_capture_for_session_solvers(regularized, make_sessions, fit_session_solver):
+def test_capture_for_session_solvers(
+    regularized, make_sessions, initialize_session_solver
+):
     train, train_labels = make_sessions((80, 93), seed=8)
     test, test_labels = make_sessions((55, 61), seed=9)
-    solver = fit_session_solver("offset10-model", regularized, train, train_labels)
+    solver = initialize_session_solver(
+        "offset10-model", regularized, train, train_labels
+    )
     captured = lens.get_representations(
         solver,
         test,

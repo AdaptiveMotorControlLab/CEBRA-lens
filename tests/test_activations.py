@@ -2,7 +2,6 @@ from collections import namedtuple
 from functools import partial
 from unittest.mock import MagicMock, patch
 
-import cebra
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
@@ -40,15 +39,8 @@ def test_get_cut_indices():
         get_cut_indices(model_mock, None, [3, 3])
 
 
-def make_mock_cebra_model():
-    model = cebra.CEBRA(max_iterations=1, device="cpu")
-    model.fit(torch.rand((5, 10)), torch.rand((5, 1)))
-    model.pad_before_transform = False
-    return model
-
-
-def test_get_activations_model_basic(monkeypatch):
-    model = make_mock_cebra_model()
+def test_get_activations_model_basic(monkeypatch, make_cebra_estimator):
+    model = make_cebra_estimator(pad_before_transform=False)
     data = torch.rand((5, 10))
 
     monkeypatch.setattr(
@@ -72,11 +64,11 @@ def test_get_activations_model_basic(monkeypatch):
     ],
 )
 def test_session_activations_match_embedding_and_feed_metrics(
-    architecture, regularized, layer_type, make_sessions, fit_session_solver
+    architecture, regularized, layer_type, make_sessions, initialize_session_solver
 ):
     train, train_labels = make_sessions((84, 96), seed=1)
     test, test_labels = make_sessions((530, 541), seed=2)
-    solver = fit_session_solver(architecture, regularized, train, train_labels)
+    solver = initialize_session_solver(architecture, regularized, train, train_labels)
     expected = solver.transform(test, test_labels, session_id=1, batch_size=None)
     layer_kwargs = dict(labels=test_labels, session_id=1, layer_type=layer_type)
     activations = lens.get_activations_model(solver, test, **layer_kwargs)
@@ -122,9 +114,9 @@ def test_session_activations_match_embedding_and_feed_metrics(
     )
 
 
-def test_failed_transform_removes_hooks(make_sessions, fit_session_solver):
+def test_failed_transform_removes_hooks(make_sessions, initialize_session_solver):
     data, labels = make_sessions((50, 55), seed=3)
-    solver = fit_session_solver("offset10-model", False, data, labels)
+    solver = initialize_session_solver("offset10-model", False, data, labels)
     with pytest.raises(ValueError):
         lens.get_activations_model(solver, data, labels=labels[:1], session_id=1)
     assert all(not module._forward_hooks for module in solver.model.modules())

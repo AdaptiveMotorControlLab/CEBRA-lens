@@ -1,7 +1,6 @@
 from unittest.mock import patch
 from cebra_lens.quantification.decoder import decoding, Decoding, DecodeResult
 
-import cebra
 import numpy as np
 import pytest
 from sklearn.base import BaseEstimator
@@ -21,12 +20,6 @@ class DummyKNNDecoder(BaseEstimator):
 
     def predict(self, X):
         return np.zeros(len(X))
-
-
-def make_mock_cebra_model(input_dim=10, label_dim=1):
-    model = cebra.CEBRA(max_iterations=1, device="cpu")
-    model.fit(torch.rand((5, input_dim)), torch.rand((5, label_dim)))
-    return model
 
 
 @pytest.fixture
@@ -126,8 +119,8 @@ def test_mixed_predictions_preserve_numeric_values():
     assert custom_error == pytest.approx(result.per_label_error[1])
 
 
-def test_decoding_class_output_only_true():
-    model = make_mock_cebra_model(100, 1)
+def test_decoding_class_output_only_true(make_cebra_estimator):
+    model = make_cebra_estimator(100)
     decoding_class = Decoding(
         train_data=torch.rand((300, 100)),
         train_label=np.random.rand(300, 1),
@@ -140,8 +133,8 @@ def test_decoding_class_output_only_true():
 
 
 @patch("cebra_lens.activations.get_activations_model")
-def test_decoding_class_output_only_false(mock_get_act):
-    model = make_mock_cebra_model(1000, 1)
+def test_decoding_class_output_only_false(mock_get_act, make_cebra_estimator):
+    model = make_cebra_estimator(1000)
     mock_get_act.side_effect = lambda **kwargs: {
         "layer1": np.random.rand(1000, 1000),
         "layer2": np.random.rand(1000, 1000),
@@ -203,10 +196,10 @@ def test_decoder_plot(mock_layer_plot, mock_decoding_plot):
 
 
 def test_transform_with_binary_alignment_and_decoding_targets(
-    make_sessions, fit_session_solver
+    make_sessions, initialize_session_solver
 ):
     data, labels = make_sessions((50, 55), seed=4)
-    solver = fit_session_solver("offset1-model", False, data, labels)
+    solver = initialize_session_solver("offset1-model", False, data, labels)
     binary = [(label[:, 0] > 0.5).long() for label in labels]
     alignment = [
         torch.nn.functional.one_hot(label, num_classes=2).float() for label in binary

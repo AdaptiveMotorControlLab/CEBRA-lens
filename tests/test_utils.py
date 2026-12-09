@@ -1,6 +1,5 @@
 from unittest.mock import MagicMock, patch
 
-import cebra
 import numpy as np
 import pytest
 import torch
@@ -10,13 +9,6 @@ from cebra_lens.quantification.base import _BaseMetric
 from cebra_lens.quantification.cka_metric import CKA
 from cebra_lens.quantification.decoder import Decoding
 from cebra_lens.quantification.rdm_metric import RDM
-
-
-def make_mock_cebra_model(input_dim=10, label_dim=1):
-    model = cebra.CEBRA(max_iterations=1, device="cpu")
-    model.fit(torch.rand((5, input_dim)), torch.rand((5, label_dim)))
-    # model.pad_before_transform = False
-    return model
 
 
 def test_compute_metric_with_mock_metric_class():
@@ -31,8 +23,8 @@ def test_compute_metric_with_mock_metric_class():
     assert result["group1"].tolist() == [3, 7]
 
 
-def test_compute_metric_with_decoding():
-    dummy_model = {"group1": [make_mock_cebra_model(100, 1)]}
+def test_compute_metric_with_decoding(make_cebra_estimator):
+    dummy_model = {"group1": [make_cebra_estimator(100)]}
 
     dec_metric = Decoding(
         train_data=torch.rand((300, 100)),

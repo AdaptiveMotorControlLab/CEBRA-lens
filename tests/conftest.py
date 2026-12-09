@@ -1,8 +1,31 @@
-"""Shared fixtures for tests that fit CEBRA solvers."""
+"""Shared fixtures for testing CEBRA-Lens with real encoders."""
+
+from unittest.mock import patch
 
 import cebra
 import pytest
 import torch
+
+
+def _initialize_for_inference(model, *args):
+    # Keep CEBRA's normal inference metadata setup without running its optimizer.
+    with patch.object(cebra.solver.Solver, "_get_loader", return_value=()):
+        model.fit(*args)
+    return model
+
+
+@pytest.fixture
+def make_cebra_estimator():
+    """Initialize a CEBRA estimator on synthetic or supplied data."""
+
+    def make(input_dim=10, *, data=None, **kwargs):
+        if data is None:
+            generator = torch.Generator().manual_seed(0)
+            data = torch.rand((5, input_dim), generator=generator)
+        estimator = cebra.CEBRA(device="cpu", max_iterations=1, **kwargs)
+        return _initialize_for_inference(estimator, data, data[:, 0])
+
+    return make
 
 
 def _make_sessions(lengths, seed):
@@ -15,7 +38,7 @@ def _make_sessions(lengths, seed):
     return data, labels
 
 
-def _fit_solver(architecture, regularized, data, labels):
+def _initialize_session_solver(architecture, regularized, data, labels):
     model = cebra.models.init(architecture, num_neurons=8, num_units=12, num_output=4)
     dataset_type = (
         cebra.data.UnifiedxCEBRADataset if regularized else cebra.data.UnifiedDataset
@@ -28,7 +51,7 @@ def _fit_solver(architecture, regularized, data, labels):
     )
     dataset.configure_for(model)
     optimizer = torch.optim.Adam(model.parameters())
-    loader_kwargs = dict(num_steps=2, batch_size=12, time_offset=2)
+    loader_kwargs = dict(num_steps=1, batch_size=12, time_offset=2)
     if regularized:
         loader = cebra.data.UnifiedContrastiveMultiObjectiveLoader(
             dataset, **loader_kwargs
@@ -49,15 +72,6 @@ def _fit_solver(architecture, regularized, data, labels):
             use_sam=False,
             tqdm_on=False,
         )
-        scheduler = cebra.solver.LinearRampUp(
-            n_splits=1,
-            step_to_switch_on_reg=0,
-            step_to_switch_off_reg=2,
-            start_weight=0.01,
-            end_weight=0.01,
-            stay_constant_after_switch_off=True,
-        )
-        solver.fit(loader, scheduler_regularizer=scheduler)
     else:
         loader = cebra.data.UnifiedLoader(dataset, **loader_kwargs)
         solver = cebra.solver.UnifiedSolver(
@@ -66,8 +80,7 @@ def _fit_solver(architecture, regularized, data, labels):
             optimizer=optimizer,
             tqdm_on=False,
         )
-        solver.fit(loader)
-    return solver
+    return _initialize_for_inference(solver, loader)
 
 
 @pytest.fixture
@@ -77,6 +90,6 @@ def make_sessions():
 
 
 @pytest.fixture
-def fit_session_solver():
-    """Fit a small session-aligning solver for integration tests."""
-    return _fit_solver
+def initialize_session_solver():
+    """Initialize a session-aligning solver for inference tests."""
+    return _initialize_session_solver
