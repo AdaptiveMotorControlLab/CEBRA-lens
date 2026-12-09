@@ -31,6 +31,18 @@ class DistanceMetric:
         Returns:
             np.float64
                 The computed centroid value.
+
+        Examples
+        --------
+        Find the centroid of samples 0 and 2 in a layer array.
+
+        .. code-block:: python
+
+            import numpy as np
+            from cebra_lens import DistanceMetric
+
+            layer = np.array([[1.0, 3.0, 5.0], [2.0, 4.0, 6.0]])
+            centroid = DistanceMetric().compute_centroid(layer, np.array([0, 2]))
         """
         bin_data = embedding[:,
                              indices.flatten()]  # Get data for the current bin
@@ -50,6 +62,16 @@ class DistanceMetric:
         Returns:
             npt.NDArray
                 The scaled embedding data.
+
+        Examples
+        --------
+        Standardize each feature across samples for Euclidean distance.
+
+        .. code-block:: python
+
+            from cebra_lens import DistanceMetric
+
+            scaled = DistanceMetric().scale_embedding(embedding.T, "euclidean")
         """
 
         if metric == "euclidean":
@@ -80,6 +102,19 @@ class DistanceMetric:
         Returns:
             list : List[np.float64]
                 A list of computed centroid values.
+
+        Examples
+        --------
+        Compute one activation centroid for each pair of samples.
+
+        .. code-block:: python
+
+            import numpy as np
+            from cebra_lens import DistanceMetric
+
+            layer = np.array([[1.0, 3.0, 5.0, 7.0], [2.0, 4.0, 6.0, 8.0]])
+            bins = np.array([[0, 1], [2, 3]])
+            centroids = DistanceMetric().compute_centroids(layer, bins)
         """
 
         centroids = []
@@ -155,8 +190,21 @@ class Intrabin(DistanceMetric):
         Returns:
             matplotlib.figure.Figure
                 The figure object containing the plot.
+
+        Examples
+        --------
+        Draw precomputed within-bin distances for two layers.
+
+        .. code-block:: python
+
+            import numpy as np
+            from cebra_lens import Intrabin
+
+            metric = Intrabin(np.array([[0, 1], [2, 3]]))
+            metric.plot({"trained": [[0.3, 0.2]]})
         """
-        return super().plot(distance_dict, title)
+        return plot_distance(distance_dict, title, figsize,
+                             y_axis=f"{self.metric} distance")
 
 
 class Interrep(DistanceMetric):
@@ -239,8 +287,22 @@ class Interrep(DistanceMetric):
         Returns:
             matplotlib.figure.Figure
                 The figure object containing the plot.
+
+        Examples
+        --------
+        Display precomputed distances across repetitions.
+
+        .. code-block:: python
+
+            import numpy as np
+            from cebra_lens import Interrep
+
+            metric = Interrep(np.array([[0, 1], [2, 3]]),
+                              np.array([[0, 2], [1, 3]]))
+            metric.plot({"trained": [[0.4, 0.2]]})
         """
-        return super().plot(distance_dict, title)
+        return plot_distance(distance_dict, title, figsize,
+                             y_axis=f"{self.metric} distance")
 
 
 class Interbin(DistanceMetric):
@@ -307,8 +369,21 @@ class Interbin(DistanceMetric):
         Returns:
             matplotlib.figure.Figure
                 The figure object containing the plot.
+
+        Examples
+        --------
+        Draw precomputed distances between bins over two layers.
+
+        .. code-block:: python
+
+            import numpy as np
+            from cebra_lens import Interbin
+
+            metric = Interbin(np.array([[0, 1], [2, 3]]))
+            metric.plot({"trained": [[0.3, 0.5]]})
         """
-        return super().plot(distance_dict, title)
+        return plot_distance(distance_dict, title, figsize,
+                             y_axis=f"{self.metric} distance")
 
 
 class Distance(_BaseMetric):
@@ -397,7 +472,7 @@ class Distance(_BaseMetric):
             if is_discrete_labels:
                 # just detect the unique values and find the indices of the bins (each bin is a unique value)
                 # dataset_label is None and is_discrete_labels is True
-                idxs = discrete_binning(label=self.label, )
+                idxs = discrete_binning(labels=self.label)
             else:
                 # dataset_label is HPC or visual/ is_discrete_labels is False (dataset_label is None)
                 idxs = continuous_binning(
@@ -429,6 +504,18 @@ class Distance(_BaseMetric):
         Returns:
             List[np.float64]
                 A list of computed distances for each layer.
+
+        Examples
+        --------
+        Compute the distance between discrete conditions in a captured embedding.
+
+        .. code-block:: python
+
+            from cebra_lens import Distance
+
+            metric = Distance(captured.layers["input"], captured.align(condition_labels),
+                              is_discrete_labels=True, distance_label="interbin")
+            by_layer = metric.compute([captured.layers["embedding"].T])
         """
         if self.distance_label == "interbin":
             distance = Interbin(self.indices, self.metric)
@@ -469,6 +556,14 @@ class Distance(_BaseMetric):
         Returns:
             matplotlib.figure.Figure
                 The figure object containing the plot.
+
+        Examples
+        --------
+        Plot precomputed distances for a group of runs.
+
+        .. code-block:: python
+
+            distance_metric.plot({"trained": [by_layer]})
         """
         y_axis = f"{self.metric} distance"
         return plot_distance(distance_dict, title, figsize, y_axis)

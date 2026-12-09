@@ -12,6 +12,7 @@ from .quantification.cka_metric import CKA
 from .quantification.decoder import Decoding
 from .quantification.rdm_metric import RDM
 from .quantification.tsne import Tsne
+from .representations import Representations
 from .utils_allen import get_datasets as get_datasets_visual
 from .utils_hpc import get_datasets as get_datasets_hpc
 
@@ -31,6 +32,16 @@ def get_data(
     Returns:
         list[npt.NDArray, npt.NDArray, npt.NDArray, npt.NDArray]
             A list containing the datasets: train_data, test_data, train_label, test_label.
+
+    Examples
+    --------
+    Load the demo train and test splits after configuring the CEBRA data directory.
+
+    .. code-block:: python
+
+        from cebra_lens import get_data
+
+        train, test, train_labels, test_labels = get_data("visual")
     """
 
     if dataset_label == "visual":
@@ -43,17 +54,32 @@ def get_data(
         )
 
 
-#NOTE(celia): this is messy, but it is a temporary solution, could be improved in the future.
+def _metric_input(run, metric_class):
+    if not isinstance(run, Representations) or isinstance(metric_class, Tsne):
+        return run
+    if isinstance(metric_class, Decoding):
+        raise TypeError(
+            "Grouped Decoding expects fitted models. Use decoding() with "
+            "selected layers and aligned targets from train and test captures.")
+    if isinstance(metric_class, RDM):
+        return list(run.layers.values())
+    return [layer.T for layer in run.layers.values()]
+
+
 def compute_metric(
-    model_data: Dict[str, List[npt.NDArray[Any]]],
+    model_data: Dict[str, Union[Representations, List[Any]]],
     metric_class: Any,
     **kwargs,
 ) -> Dict[str, npt.NDArray[Any]]:
     """Computes metrics for each model using a provided metric class.
 
     Args:
-        model_data : Dict[str, List[npt.NDArray]]
-            Dictionary mapping model labels to lists of data samples (e.g., activations).
+        model_data : dict
+            Map each group to a capture or a list of runs. For layer metrics,
+            runs can be ``Representations`` or the usual activation arrays.
+            Use ``select_layers()`` to choose the layers and their order.
+            For CKA, layers are paired by position and captures must refer to
+            the same samples in the same order.
         metric_class : object
             Object with a `compute` method that takes a single data sample and returns a computed metric.
         output_only : bool, optional
@@ -65,6 +91,18 @@ def compute_metric(
     Returns:
         Dict[str, npt.NDArray]
             Dictionary mapping model labels to arrays of computed metric values.
+
+    Examples
+    --------
+    Compare the final embeddings of two captures on the same samples.
+
+    .. code-block:: python
+
+        import cebra_lens as lens
+
+        groups = {"a": capture_a.select_layers("embedding"),
+                  "b": capture_b.select_layers("embedding")}
+        scores = lens.compute_metric(groups, lens.CKA([("a", "b")]))
     """
     result_dict = {}
 
@@ -73,16 +111,34 @@ def compute_metric(
             "model_data should be a dictionary mapping model grouns to lists of model data."
         )
 
+    groups = {
+        name: [runs] if isinstance(runs, Representations) else runs
+        for name, runs in model_data.items()
+    }
+
     if isinstance(metric_class, CKA):
+        activations = {
+            name: [_metric_input(run, metric_class) for run in runs]
+            for name, runs in groups.items()
+        }
         for comparison in tqdm(metric_class.comparisons):
-            cka_matrix = metric_class.compute(model_data, comparison)
+            captures = [
+                run for name in comparison for run in groups[name]
+                if isinstance(run, Representations)
+            ]
+            if captures and any(
+                not np.array_equal(run.sample_indices, captures[0].sample_indices)
+                for run in captures[1:]
+            ):
+                raise ValueError("Grouped CKA requires captures with matching sample indices.")
+            cka_matrix = metric_class.compute(activations, comparison)
             result_dict[f"{comparison[0]}_v_{comparison[1]}"] = cka_matrix
 
     else:
-        for group_name, samples in model_data.items():
+        for group_name, samples in groups.items():
 
             computed_values = [
-                metric_class.compute(sample, **kwargs)
+                metric_class.compute(_metric_input(sample, metric_class), **kwargs)
                 for sample in tqdm(samples, desc=f"Processing {group_name}")
             ]
             if not isinstance(metric_class, RDM):
@@ -110,6 +166,16 @@ def plot_metric(
             Object with a `plot` method that takes a single data sample and returns a plot.
         group_name : str, optional
             This is relevant is the user wants to plot data from a single model, so we can transform it into a dictionary form which is acceptable. Here the group_name will be a placeholder group label values for the single model. Default is "Model group".
+
+    Examples
+    --------
+    Plot the results of a grouped CKA comparison.
+
+    .. code-block:: python
+
+        from cebra_lens import CKA, plot_metric
+
+        plot_metric({"first_v_second": [[0.8, 0.9]]}, CKA(), annot=True)
     """
     if not isinstance(data_dict, Dict) and not isinstance(metric_class, Tsne):
         if isinstance(metric_class, RDM):
@@ -127,35 +193,34 @@ def model_loader(
     backend: str = "torch",
     device: Union[str, torch.device] = "cpu",
 ) -> Dict[str, List[cebra.integrations.sklearn.cebra.CEBRA]]:
-    """Loads and categorizes CEBRA models from a given directory.
+    """Load and categorize CEBRA models from a directory.
 
-    Args:
-        model_dir : str
-            Path to the directory containing model `.pt` or `.pth` files.
-        groups : Dict[str, str], optional
-            Dictionary mapping model file names (without extensions) to category labels.
-            If not provided, the model's own filename will be used as its label.
-            The keys should be the file names without extensions, and the values should be the desired group labels.
+    Parameters
+    ----------
+    model_dir : str
+        Directory containing model ``.pt`` or ``.pth`` files.
+    groups : dict of str to str, optional
+        Map model filenames without extensions to group labels. Each
+        unlisted model uses its filename stem as its group label.
+    backend : str, optional
+        Checkpoint backend passed to CEBRA.
+    device : str or torch.device, optional
+        Device on which to load the models.
 
-            ```
-            Example:
-            groups = {'allen_single_session_mouse4_0k_UT_torch':'single_UT',
-              'allen_multi_session_10k_3_torch':'multi_TR',
-              'allen_multi_session_10k_2_torch':'multi_TR',
-              'allen_single_session_mouse4_10k_0_torch':'single_TR',
-              'allen_single_session_mouse4_10k_1_torch':'single_TR',
-              'allen_multi_session_10k_4_torch':'multi_TR',
-              'allen_multi_session_10k_0_torch':'multi_TR',
-              'allen_multi_session_10k_1_torch':'multi_TR',
-              'allen_single_session_mouse4_10k_3_torch':'single_TR',
-              'allen_single_session_mouse4_10k_2_torch':'single_TR',
-              'allen_multi_session_0k_UT_torch':'multi_UT',
-              'allen_single_session_mouse4_10k_4_torch':'single_TR'}
-             ```
+    Returns
+    -------
+    dict of str to list of CEBRA
+        Loaded CEBRA models grouped by label.
 
-    Returns:
-        Dict[str, List[CEBRA]]
-            Dictionary with model category labels as keys and lists of loaded CEBRA models as values.
+    Examples
+    --------
+    Map checkpoints from different runs to the same group::
+
+        groups = {
+            "allen_single_session_mouse4_0k_UT_torch": "single_UT",
+            "allen_multi_session_10k_2_torch": "multi_TR",
+            "allen_multi_session_10k_3_torch": "multi_TR",
+        }
     """
     models_folder_path = pathlib.Path(model_dir)
     if not models_folder_path.exists():

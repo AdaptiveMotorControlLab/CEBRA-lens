@@ -1,133 +1,132 @@
 # CEBRA-Lens
 
-<img src="https://images.squarespace-cdn.com/content/v1/57f6d51c9f74566f55ecf271/c443da50-49cd-4fcb-a2f3-a5cae2915f51/zebra.png?format=1500w" title="cebra-lens" alt="cebra-lens" width="150" align="right" style="margin-top:80px;" />
+<img src="docs/docs/images/cebra-lens.png" title="cebra-lens" alt="cebra-lens" width="150" align="right" style="margin-top:80px;" />
 
-A python library for mechanistic interpretability of CEBRA models
+[CEBRA](https://github.com/AdaptiveMotorControlLab/cebra) learns representations
+of neural activity. **CEBRA-Lens** captures the input, intermediate layers,
+and final embedding on the same samples so you can see how the model
+organizes that activity. Two models can decode behavior equally well while
+organizing trials differently. Looking across layers can reveal where trials
+start to group by behavior, or where a variable becomes easier for a decoder
+to read out.
 
-**CEBRA-Lens** is a Python library for analyzing and interpreting neural representations learned by models trained with [CEBRA](https://github.com/AdaptiveMotorControlLab/cebra). It provides tools for mechanistic interpretability, allowing users to probe, visualize, and understand the structure of learned embeddings. The library is designed to support in-depth analysis of representational geometry, feature selectivity, and latent space dynamics in neuroscience and beyond. 👋 We welcome contributions and will continue to expand the library in the coming years.
+## Questions you can ask
 
-[🦓🔎 CEBRA Lens](https://github.com/AdaptiveMotorControlLab/CEBRA-lens)
+- **Where does structure emerge?** Use dissimilarity matrices and within- or
+  between-condition distances to see where relationships between trials or
+  stimuli become apparent.
+- **How do representations change across layers and models?** Use CKA to
+  compare their geometry on matched samples.
+- **What information is explicitly readable at each layer?** Train a probe
+  on one split and evaluate it on held-out data. A linear probe tests linear
+  readout, and the included KNN decoder tests local readout.
+- **What do individual units code for?** Relate unit activations to aligned
+  stimuli, behavior, or neural variables to describe their selectivity.
+- **How do the training objective and model family shape internal codes?**
+  Compare the same measurements across objectives, model families, or runs
+  on the same evaluation samples.
 
 ## 🛠️ Quick start
 
-🚨 Make sure that the environment in which you trained the CEBRA models in **has the same torch version** as the environment used for CEBRA-Lens.
+Follow the [installation guide](docs/docs/installation.md) to set up a Python
+environment, then run the small example in the
+[analysis guide](docs/docs/usage.md).
 
-```{Hint} Familiar with python packages and conda? Quick Install Guide:
-```bash
-conda create -n CEBRAlens python=3.12
-conda activate CEBRAlens
-conda install -c conda-forge pytables==3.8.0
+## Capture representations and choose an analysis
 
-# install PyTorch with your desired CUDA version - check their website: https://pytorch.org/get-started/locally/
-# example: GPU version of pytorch for CUDA 11.3
-conda install pytorch cudatoolkit=11.3 -c pytorch
+Pass a fitted CEBRA model and your evaluation data to capture its named layers
+and final embedding. Reuse the same arrays for multiple analyses. The
+`get_data()` loader is available for the bundled demos.
 
-# install CEBRA and CEBRA-lens
-pip install --pre 'cebra[datasets,demos]'
-pip install --pre cebra_lens
+```python
+import cebra_lens as lens
+
+representations = lens.get_representations(model, neural_data, include_input=True)
+print(list(representations.layers))
+
+embedding = representations.layers["embedding"]
+labels = representations.align(condition_labels)
 ```
 
-## 🦓🔍 Analysis Methods
+Each array has shape `(samples, features)`. `sample_indices` maps its rows back
+to the original input, including when the encoder omits padding. Use `align()`
+to select the corresponding rows from labels, timestamps, or other metadata.
 
-Implemented mechanistic interpretability methods for neural representation analysis are presented below.
+Compare the geometry of the input and embedding with CKA. Use
+`select_layers()` to plot an RDM for each on the same samples. For grouped
+layer analysis, `compute_metric()` takes a dictionary that maps each group
+name to one capture or a list of captures, one per run.
 
-### Model performance analysis
+```python
+inputs = representations.layers["input"]
+similarity = lens.CKA().compare(inputs, embedding)
 
-- Model decoding metrics:
-    - average $R^2$ score across labels
-    - $R^2$ score per label
-    - error score per label
-
-Additionally, there is the possibility to analyze the decoding performance of each layer embeddings.
-
-### Layer visualizations
-
-- single unit activation - plotting the activation value for each neural network unit
-- high-dimensional embedding of population activity - 3D scatter plot using the first 3 dimensions
-- low-dimensional embedding of population activity with a 3 component tSNE ([Cai & Ma, arXiv, 2022](https://arxiv.org/abs/2201.00005))
-
-### Population level comparison
-
-- Central Kernal Alignment (CKA) ([Kim et al., arXiv, 2022](https://arxiv.org/abs/2210.16156))
-
-    This method allows for the comparison of corresponding layers for different models.
-
-- Representational Dissmilarity Matrix (RDM) ([Kriegeskorte et al., Frontiers in Systems Neuroscience, 2008](https://www.frontiersin.org/journals/systems-neuroscience/articles/10.3389/neuro.06.004.2008/full))
-
-    This method investigates population-level representations in competing models. This is done by calculating the correlation or cosine distance for each stimuli between the embeddings of a particular layer of a model.
-    Possible plots for this analysis:
-    - plot model layer RDM
-    - plot correlation with Oracle RDM across layers
-
-### Distance metrics
-These analyses quantify the change in the distance calculated per layer in a model. The distances which are implemented in this codebase are:
-- intra-class distance
-- inter-class distance
-- inter-repetition distance (only relevant if the model was trained on a dataset where there is repeating stimuli)
-
-<img src="https://images.squarespace-cdn.com/content/v1/57f6d51c9f74566f55ecf271/4e8eaca2-e14a-4a46-aba5-702775ad2797/abstractfig.png?format=1500w" alt="analysis">
-
-
-
-# Demo
-
-The current version of CEBRA-Lens supports specific analysis on the Allen Institute visual coding dataset ([DeVries et al, Nature Neuro., 2020](https://www.nature.com/articles/s41593-019-0550-9)) and Hippocampus dataset ([Grosmark & Buzáki, Science, 2016](https://www.science.org/doi/full/10.1126/science.aad1935)), and for general analysis on other datasets. See the example notebooks we provide.
-
-## 📊Usage
-
-The CEBRA-Lens package allows for analyzing the embeddings of CEBRA models, but also offers the functionality of comparing embeddings and behavior through layers between models. For this purpose the code logic is centered around "metric classes". Before every analysis you first must initalize the corresponding metric class with the necessary arguments, and then to compute the metric the overhead function `compute_metric(data, metric_class)` needs to be called, this is the same for plotting, `plot_metric(data, metric_class)`.
-For example:
-
-```
-interbin_class = lens.Distance(
-data=train_data,
-label=train_label,
-dataset_label=dataset_label,
-metric=metric,
-distance_label="interbin",
-)
-interbin_dict = lens.compute_metric(
-    activations_dict,
-    interbin_class
-)
-fig = lens.plot_metric(
-    interbin_dict, 
-    interbin_class, 
-    title="Inter-bin distance"
-)
+model_runs = {"model": representations.select_layers("input", "embedding")}
+rdm_metric = lens.RDM(inputs, labels, is_discrete_labels=True)
+rdms = lens.compute_metric(model_runs, rdm_metric)
+lens.plot_metric(rdms, rdm_metric, titles=["Input", "Embedding"])
 ```
 
-### Jupyter Notebooks
+CKA also accepts arrays with different feature counts from different models,
+as long as their rows describe the same samples in the same order. For decoding,
+capture each split separately and pass the selected layers and aligned targets
+to `lens.decoding` or your own decoder.
 
-- UsageDemoVISUAL: analysis on the Allen visual dataset, [here](https://github.com/AdaptiveMotorControlLab/CEBRA-lens/blob/main/demos/UsageDemoVISUAL.ipynb).
-- UsageDemoGENERAL: analysis on the Hippocampus dataset, but without specific dataset functions, [here](https://github.com/AdaptiveMotorControlLab/CEBRA-lens/blob/main/demos/UsageDemoGENERAL.ipynb).
+Pass `session_id` when selecting a session. For solvers that align sessions
+during inference, pass the neural arrays and `alignment_labels` in the same
+session order. The selected session supplies the sample indices, and
+`layers["input"]` contains the aligned, concatenated channels when requested.
+For held-out decoding with `lens.Decoding`, supply `train_alignment_labels`
+and `test_alignment_labels` separately when the target is unavailable at
+inference.
 
-These two notebooks showcase the different approach when analyzing a pre-defined dataset and a non-defined dataset.
+## 🦓🔍 Analysis methods
 
+- **Decoding.** Evaluate a KNN decoder on held-out data for a selected layer.
+  Get per-target scores and errors, using R² and mean absolute error for
+  regression or accuracy and misclassification rate for classification.
+- **Layer visualization.** Plot individual unit activations, the first three
+  embedding coordinates, or a t-SNE projection. [t-SNE analysis](https://arxiv.org/abs/2201.00005)
+- **Centered Kernel Alignment (CKA).** Compare the geometry of layers on
+  matched samples, including across models. [CKA example in model comparison](https://arxiv.org/abs/2210.16156)
+- **Representational dissimilarity matrices (RDMs).** Plot pairwise distances
+  between selected samples and, optionally, compare with a reference matrix
+  based on their conditions. [Representational similarity analysis](https://www.frontiersin.org/journals/systems-neuroscience/articles/10.3389/neuro.06.004.2008/full)
+- **Distance metrics.** Measure how representations vary within condition
+  bins, between bins, or across repeated stimulus presentations.
 
-# Acknowledgements
+See the [metrics API](docs/docs/api/metrics.rst) and
+[custom metric template](docs/docs/examples/metric_template.md).
 
-- This repository contains the code for [Eloise's](https://github.com/eloisehabek) semester's project "Engineering software for neural representation analysis"(SPRING 2025),
-  building on [Riccardo's](https://github.com/riccardoprog) semester project "Exploring nonlinear encoders for robust vision decoding" (FALL 2024).
-- The work was supervised by [Célia Benquet](https://github.com/CeliaBenquet) and [Mackenzie Mathis](https://github.com/MMathisLab) at the Mathis Laboratory of Adaptive Intelligence.
+![Layer-by-layer analysis of Allen visual representations](docs/docs/images/abstractfig.png)
+
+## 📓 Example notebooks
+
+- Decode movie frames and compare representations across stimulus repetitions.
+  [Allen visual demo](demos/UsageDemoVISUAL.ipynb) · [Dataset study](https://www.nature.com/articles/s41593-019-0550-9)
+- Decode position on a linear track and compare geometry within and between
+  position bins. [Hippocampus demo](demos/UsageDemoGENERAL.ipynb) · [Dataset study](https://www.science.org/doi/full/10.1126/science.aad1935)
+
+Both notebooks load the archived baseline and trained runs 1–4 for
+single-session and multi-session CEBRA. They fit the Unified CEBRA runs locally.
+Set `retrain = True` to fit all three model types on the notebook's training
+split. [Demo data and setup](docs/docs/repo_org.md) · [Pretrained models on Zenodo](https://zenodo.org/records/15737779)
+
+## Acknowledgements
+
+- This repository contains code from [Eloise Habek](https://github.com/eloisehabek)'s
+  semester project *Engineering software for neural representation analysis*
+  (Spring 2025), which built on [Riccardo Carpineto](https://github.com/riccardoprog)'s
+  semester project *Exploring nonlinear encoders for robust vision decoding*
+  (Fall 2024).
+- [Ananda Wolz](https://github.com/anandawolz) completed the master's thesis
+  *CEBRA-Lens: Interpreting Joint-Models of Neural and Behavioral Data* (Spring 2025).
+- The works were supervised by [Célia Benquet](https://github.com/CeliaBenquet) and [Mackenzie Mathis](https://github.com/MMathisLab) at the [M-Lab of Adaptive Intelligence](https://mlabofai.org).
 - We thank the [DeepDraw project](https://elifesciences.org/articles/81499) for some [source code](https://github.com/amathislab/DeepDraw) and analysis methods.
 
-# Other helpful tips:
+## Contributing Guide
 
-## 📥 Download dataset
-
-The `utils.py` file contains a overarching `get_data` function which checks for a pre-defined dataset label and accordingly loads the data based on specific functions for the dataset. If you want to load data from a non-defined dataset, you need to first import the loading function inside the `utils.py` file as so:
-```
-from .utils_new import get_datasets as get_datasets_new
-```
-then add an if clause for your new dataset:
-```
-elif dataset_label == "new_dataset":
-        return get_datasets_new(session_id=session_id)
-```
-This is briefly repeated in the usage demo notebooks.
-
-# Contributing Guide
+👋 Contributions are welcome.
 
 1. **Fork the repository** and create a new branch:
    ```bash
@@ -143,8 +142,5 @@ This is briefly repeated in the usage demo notebooks.
    yapf -i -p -r tests
    ```
 
-or the `make` command:
-   ```bash 
-   make format
-   ```
+   Or run `make format`.
 4. **Open a Pull Request** to the `main` branch with a clear description of your changes.

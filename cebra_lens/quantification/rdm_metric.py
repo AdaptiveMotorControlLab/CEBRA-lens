@@ -57,7 +57,16 @@ class RDM(_BaseMetric):
         self.idxs, self.num_bins = self._define_indices()
 
     def output_information(self):
-        """Outputs information about the RDM class initialization parameters."""
+        """Outputs information about the RDM class initialization parameters.
+
+        Examples
+        --------
+        Print the settings of an existing RDM analysis.
+
+        .. code-block:: python
+
+            rdm_metric.output_information()
+        """
         print("RDM class initialized with the following parameters:")
         # if self.bool_oracle:
         #     print(
@@ -166,9 +175,11 @@ class RDM(_BaseMetric):
             Tuple[npt.NDArray, float]
                 A tuple of the computed RDM as a squareform distance matrix and the similarity score between the computed RDM and the Oracle RDM, if applicable.
         """
-        # to ensure the right shape: numSamples X numNeurons
-        if layer_activation.shape[0] < layer_activation.shape[1]:
+        # Accept samples on either axis. The labels define the sample count.
+        if layer_activation.shape[0] != len(self.label):
             layer_activation = layer_activation.T
+        if layer_activation.shape[0] != len(self.label):
+            raise ValueError("RDM requires one label per activation sample.")
 
         rdm = pdist(layer_activation[self.idxs.flatten(), :],
                     metric=self.metric)
@@ -194,6 +205,18 @@ class RDM(_BaseMetric):
         Returns:
             List[Tuple[npt.NDArray, float]]:
                 A list of tuples, where each tuple contains the computed RDM and the correlation score with the Oracle RDM (if applicable) for each layer of a model.
+
+        Examples
+        --------
+        Compute a matrix for the final embedding of a capture that includes the input.
+
+        .. code-block:: python
+
+            from cebra_lens import RDM
+
+            labels = captured.align(condition_labels)
+            metric = RDM(captured.layers["input"], labels, is_discrete_labels=True)
+            matrix, oracle_score = metric.compute(captured.layers["embedding"])[0]
         """
         if isinstance(
                 activations, (np.ndarray, torch.Tensor)
@@ -234,6 +257,14 @@ class RDM(_BaseMetric):
         Returns:
             matplotlib.figure.Figure
                 The figure containing the plotted RDMs.
+
+        Examples
+        --------
+        Plot a grouped result computed with the same RDM instance.
+
+        .. code-block:: python
+
+            rdm_metric.plot({"trained": [layer_rdms]})
         """
         if bool_oracle:
             return utils_plot.plot_rdm_correlation(rdms)

@@ -69,29 +69,22 @@ def test_create_oracle_rdm_custom():
 
 
 def test_compute_per_layer_and_bool_oracle():
-    rdm = cebra_lens.quantification.rdm_metric.RDM(
-        data=torch.rand((10000, 5)),
-        label=torch.randint(0, 5, (10000, )),
-        is_discrete_labels=True,
-    )
-    rdm.idxs = np.array([[i] for i in range(10000)])
-    dummy_layer = np.random.rand(10000, 5)
-    _, corr = rdm._compute_per_layer(dummy_layer, bool_oracle=True)
-    assert isinstance(corr, float)
+    activation = np.random.default_rng(7).random((12, 5))
+    labels = np.repeat([0, 1, 2], 4)
+    rdm = cebra_lens.RDM(activation, labels, is_discrete_labels=True)
+    matrix, corr = rdm._compute_per_layer(activation, bool_oracle=True)
+    assert matrix.shape == (12, 12)
+    assert np.isfinite(corr)
 
 
 def test_compute_single_activation_tensor():
-    data = torch.rand((10000, 5))
-    label = torch.randint(0, 3, (10000, ))
-    rdm = cebra_lens.quantification.rdm_metric.RDM(data=data,
-                                                   label=label,
-                                                   is_discrete_labels=False)
-    rdm.idxs = np.array([[i] for i in range(10000)])
-    act = torch.rand((10000, 5)).numpy()
-    result = rdm.compute(act)
+    data = torch.rand((20, 5))
+    label = torch.arange(20) % 2
+    rdm = cebra_lens.RDM(data, label, is_discrete_labels=True)
+    result = rdm.compute(data)
     assert isinstance(result, list)
     assert isinstance(result[0], tuple)
-    assert result[0][0].ndim == 2  # RDM squareform
+    assert result[0][0].shape == (20, 20)
 
 
 @patch("cebra_lens.utils_plot.plot_rdm_correlation")

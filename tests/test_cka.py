@@ -77,6 +77,17 @@ def test_cka_value(dummy_cka):
     assert isinstance(val, float) or isinstance(val, np.floating)
 
 
+def test_compare_different_widths_and_require_matched_samples():
+    metric = cebra_lens.CKA()
+    x = np.arange(24).reshape(8, 3)
+    y = np.pad(x, ((0, 0), (0, 2)))
+    assert metric.compare(x, y) == pytest.approx(1)
+    assert metric._compute_cka([x.T], [y.T])[0, 0] == pytest.approx(1)
+    assert np.isnan(metric.compare(x, np.ones((8, 2))))
+    with pytest.raises(ValueError, match="matched samples"):
+        metric.compare(x, y[:-1])
+
+
 def test_compute_cka_shape(dummy_cka):
     emb1 = [np.random.rand(5, 10), np.random.rand(5, 10)]
     emb2 = [np.random.rand(5, 10), np.random.rand(5, 10)]

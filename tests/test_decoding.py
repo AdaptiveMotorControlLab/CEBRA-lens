@@ -4,23 +4,22 @@ from cebra_lens.quantification.decoder import decoding, Decoding, DecodeResult
 import cebra
 import numpy as np
 import pytest
+from sklearn.base import BaseEstimator
 import torch
 
 import cebra_lens
+from cebra_lens import utils_wrapper
     
-class DummyKNNDecoder:
+class DummyKNNDecoder(BaseEstimator):
+    def __init__(self, n_neighbors=5, metric="cosine"):
+        self.n_neighbors = n_neighbors
+        self.metric = metric
+
     def fit(self, X, y):
         return self
 
     def predict(self, X):
-        return np.random.rand(len(X))
-
-    def get_params(self, deep=True):
-        return {}
-
-    def set_params(self, **params):
-        return self
-
+        return np.zeros(len(X))
 
 
 def make_mock_cebra_model(input_dim=10, label_dim=1):
@@ -137,3 +136,24 @@ def test_decoder_plot(mock_layer_plot, mock_decoding_plot):
     }
     dec.plot(dummy_result, label=0)
     assert mock_layer_plot.called
+
+
+def test_transform_with_binary_alignment_and_decoding_targets(
+        make_sessions, fit_session_solver):
+    data, labels = make_sessions((50, 55), seed=4)
+    solver = fit_session_solver("offset1-model", False, data, labels)
+    binary = [(label[:, 0] > 0.5).long() for label in labels]
+    alignment = [
+        torch.nn.functional.one_hot(label, num_classes=2).float()
+        for label in binary
+    ]
+    output = utils_wrapper.transform(solver, data, alignment, session_id=1)
+    assert output.shape == (55, 4)
+    result = Decoding(data,
+                           binary,
+                           data,
+                           binary,
+                           session_id=1,
+                           train_alignment_labels=alignment,
+                           test_alignment_labels=alignment).compute(solver)[0]
+    assert result.label_types == ["classification"]

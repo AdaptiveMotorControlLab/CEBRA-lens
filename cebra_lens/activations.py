@@ -34,7 +34,7 @@ def _cut_array(array: npt.NDArray,
     if start == 0 and end == 0:
         # If both start and end are 0, take the whole array
         return array
-    
+
     end_idx = None if end == 0 else end
 
     # Construct a slicing tuple like [:, :, ..., start:end_idx] to slice along the last axis
@@ -61,6 +61,20 @@ def get_cut_indices(
             A list of tuples, a tuple for each activation layer, where the first element is the amount of elements which need to be removed from the beginning and the abs(last element) the amount needed to be remove from the end.
             Example:
             cut_indices = [(4,-4), (3,-3), (2,-2), (1,-1), (0,0), (0,0)]
+
+    Examples
+    --------
+    Find the crop for each convolutional layer of a fitted offset encoder.
+
+    .. code-block:: python
+
+        from torch import nn
+        from cebra_lens import get_cut_indices
+
+        encoder = model.solver_._get_model(session_id=None)
+        kernels = [layer.kernel_size[0] for layer in encoder.modules()
+                   if isinstance(layer, nn.Conv1d)]
+        cuts = get_cut_indices(encoder, nn.Conv1d, kernels)
     """
     cut_indices = []
     offset = model_.get_offset()
@@ -97,6 +111,8 @@ def get_activations_model(
     activations_keys_prefix: str = "model",
     instance: int = 0,
     layer_type: Type[nn.Module] = nn.Conv1d,
+    *,
+    named_layers: bool = False,
 ) -> Dict[str, npt.NDArray]:
     """Extract activations from a single model layer.
     
@@ -107,15 +123,24 @@ def get_activations_model(
         model : cebra.integrations.sklearn.cebra.CEBRA
             The cebra model from which to extract activations.
         data : torch.Tensor
-            The input data to be passed through the model. Shape of samples X channels (neurons).
+            Input of shape (samples, features). For unified solvers, pass a list
+            containing one input array per session.
+        labels : list of arrays, optional
+            One alignment-label array per session for unified solvers.
         session_id : int, optional
-            The session identifier used for selecting the appropriate model in multi-session solvers.
+            Reference session for unified solvers, or model index for multi-session solvers.
             For single-session, no need to input it.
+        pad_before_transform : bool
+            Keep one output per reference sample for unified solvers by padding edges.
+            A CEBRA estimator uses its own padding setting.
         instance : int
             The instance number for the model, used to differentiate between models from the same model category.
         layer_type : Type[nn.Module]
             The type of layer to extract activations from. None means it extracts activations from all layers.
             Default is nn.Conv1d, which is the most common layer type used in CEBRA models.
+        named_layers : bool
+            Return module paths and the final "embedding", all in (features, samples)
+            format on the final embedding's sample grid.
 
     Returns:
         activations : Dict[str, npt.NDArray]
@@ -123,46 +148,90 @@ def get_activations_model(
     
     Notes:
         If the model includes padding, the padding is removed from the activations for easier downstream use.
+
+    Examples
+    --------
+    Extract the named convolutional layers and output of a fitted model.
+
+    .. code-block:: python
+
+        from cebra_lens import get_activations_model
+
+        layers = get_activations_model(model, neural_data, named_layers=True)
+        embedding = layers["embedding"].T
     """
 
     activations = {}
-    transform_kwargs = {}
+    encoder = utils_wrapper._get_encoder(model, session_id)
+    unified = utils_wrapper._is_unified(model)
+    aligned = unified or named_layers
+    hook_encoder = encoder
+    if aligned:
+        if any(
+                isinstance(module, cebra.models.ResampleModelMixin)
+                for module in encoder.modules()):
+            raise NotImplementedError(
+                "Layer activations for resampling encoders require a sample mapping."
+            )
+        if isinstance(encoder,
+                      cebra.models.multiobjective.SubspaceMultiobjectiveModel):
+            hook_encoder = encoder.module
+        if len(encoder.get_offset()) > 1 and layer_type is not nn.Conv1d:
+            raise NotImplementedError(
+                "Temporal alignment for activations requires nn.Conv1d.")
 
-    if isinstance(model, cebra.integrations.sklearn.cebra.CEBRA):
-        model_ = model.solver_._get_model(session_id=session_id)
-    elif isinstance(model, cebra.solver.Solver):
-        model_ = model._get_model(session_id=session_id)
-    else:
-        raise ValueError(
-            "Model must be an instance of cebra.integrations.sklearn.cebra.CEBRA "
-            f"or cebra.solver.Solver, got {type(model)} instead.", )
-
-    transform_kwargs.update({"session_id": session_id})
-
+    hook_kwargs = {}
+    if aligned:
+        hook_kwargs.update(include_output=False, named_layers=named_layers)
     activations, handles, conv_layer_info = _attach_hooks(
         activations=activations,
-        model=model_,
+        model=hook_encoder,
         activations_keys_prefix=activations_keys_prefix,
         instance=instance,
         layer_type=layer_type,
+        **hook_kwargs,
     )
+    try:
+        embedding = utils_wrapper.transform(
+            model=model,
+            data=data,
+            label=labels,
+            session_id=session_id,
+            pad_before_transform=pad_before_transform)
+    finally:
+        for handle in handles:
+            handle.remove()
 
-    _ = utils_wrapper.transform(model=model,
-                                data=data,
-                                label=labels,
-                                **transform_kwargs)
+    if aligned:
+        if layer_type is nn.Conv1d:
+            cut_indices = get_cut_indices(encoder, layer_type, conv_layer_info)
+        else:
+            cut_indices = [(0, 0)] * len(handles)
+        for (key, chunks), cut in zip(activations.items(), cut_indices):
+            if not chunks:
+                raise ValueError(f"{key} was not evaluated during inference.")
+            if chunks[0].ndim == 2:
+                layer = np.concatenate(chunks, axis=0).T
+            else:
+                layer = np.concatenate(
+                    [_cut_array(chunk[0], cut) for chunk in chunks], axis=1)
+            if layer.shape[1] != len(embedding):
+                raise ValueError(f"{key} does not align with the embedding.")
+            activations[key] = layer
+        output_key = (
+            "embedding" if named_layers else
+            f"{activations_keys_prefix}_{instance}_layer_{len(handles) + 1}")
+        if torch.is_tensor(embedding):
+            embedding = embedding.detach().cpu().numpy()
+        activations[output_key] = embedding.T
+        return activations
 
-    # remove all handles to avoid activation's problems
-    for handle in handles:
-        handle.remove()
-    
-    if hasattr(model, "pad_before_transform"):
-        pad_before_transform = model.pad_before_transform    
-        
+    pad_before_transform = getattr(model, "pad_before_transform",
+                                   pad_before_transform)
     if pad_before_transform:
-        cut_indices = get_cut_indices(model_, layer_type, conv_layer_info)
+        cut_indices = get_cut_indices(encoder, layer_type, conv_layer_info)
     else:
-        cut_indices = [(0,0)] * len(handles)
+        cut_indices = [(0, 0)] * len(handles)
     # for any activation that was captures in time chunks:
     # remove the padding from each chunk using cut indices,
     # then, concatenate them along the time axis
@@ -190,7 +259,7 @@ def process_activations(
     labels: Optional[torch.Tensor] = None,
     session_id: int = None,
     pad_before_transform: bool = True,
-    activations: Dict[str, npt.NDArray] = {},
+    activations: Optional[Dict[str, npt.NDArray]] = None,
     layer_type: Type[nn.Module] = None,
 ) -> Dict[str, npt.NDArray]:
     """Extracts activations from multiple models and stores them in a dictionary.
@@ -213,10 +282,24 @@ def process_activations(
     Returns:
         activations : Dict[str, npt.NDArray]
             A dictionary containing the activations from all the models passed as input. A dictionary where keys are strings in the format 'model_identifier_layer_num' and values are activations.
+
+    Examples
+    --------
+    Collect a flat dictionary of convolutional activations for each run.
+
+    .. code-block:: python
+
+        from torch import nn
+        from cebra_lens import process_activations
+
+        layers = process_activations({"trained": [model_a, model_b]},
+                                     neural_data, layer_type=nn.Conv1d)
     """
 
-    for model_name, models in models.items():
-        for i, model in enumerate(models):
+    if activations is None:
+        activations = {}
+    for model_name, instances in models.items():
+        for i, model in enumerate(instances):
             activations.update(
                 get_activations_model(
                     model=model,
@@ -250,9 +333,9 @@ def _get_activation(activations_keys_prefix: str, activations: Dict):
         activations : Dict
             The dictionary where the activations will be stored. The key is the name of the layer, and the value is the activations.
     """
-    activations.setdefault(activations_keys_prefix, [])    
+    activations.setdefault(activations_keys_prefix, [])
     def hook(model, input, output):
-        arr = output.detach().cpu().numpy() 
+        arr = output.detach().cpu().numpy()
         activations[activations_keys_prefix].append(arr)
 
     return hook, activations
@@ -266,7 +349,9 @@ def _attach_hooks(
     activations_keys_prefix: str,
     instance: int,
     layer_type: Type[nn.Module] = None,
-) -> Dict[str, npt.NDArray]:  # only attaches hooks on convolutional layers
+    include_output: bool = True,
+    named_layers: bool = False,
+):
     """Attaches forward hooks to the specified layers of a given model to capture activations.
     
     This function attaches hooks to the specified layers of the model to capture 
@@ -291,58 +376,31 @@ def _attach_hooks(
             The updated dictionary containing the activations captured by the hooks. Please refer to ``activations`` returned by ``get_activations_model``.
     """
 
-    num_layer = 1
-
     handles, conv_layer_info = [], []
-
-    if layer_type:
-        for i in range(len(model.net)):
-            # attach hook to the layer_type and to the output layer
-            if isinstance(model.net[i], layer_type) or i == len(model.net) - 1:
-                hook, activations = _get_activation(
-                    f"{activations_keys_prefix}_{instance}_layer_{num_layer}",
-                    activations)
-                if isinstance(model.net[i],
-                              layer_type) and layer_type == nn.Conv1d:
-                    conv_layer_info.append(model.net[i].kernel_size[0])
-                handle = model.net[i].register_forward_hook(hook)
-                handles.append(handle)
-                num_layer += 1
-
-            elif bool(model.net[i]._modules):
-                for submodule in model.net[i].modules():
-                    if isinstance(submodule, layer_type):
-                        hook, activations = _get_activation(
-                            f"{activations_keys_prefix}_{instance}_layer_{num_layer}",
-                            activations,
-                        )
-                        conv_layer_info.append(submodule.kernel_size[0])
-                        handle = submodule.register_forward_hook(hook)
-                        handles.append(handle)
-                        num_layer += 1
-
-    else:
-        # layer_type is None meaning we want to attach hooks to every layer regardless
-
-        for i in range(len(model.net)):
-            if bool(model.net[i]._modules):
-                for submodule in model.net[i].modules():
-                    hook, activations = _get_activation(
-                        f"{activations_keys_prefix}_{instance}_layer_{num_layer}",
-                        activations,
-                    )
-                    handle = submodule.register_forward_hook(hook)
-                    handles.append(handle)
-                    num_layer += 1
-
-            else:
-                hook, activations = _get_activation(
-                    f"{activations_keys_prefix}_{instance}_layer_{num_layer}",
-                    activations)
-
-                handle = model.net[i].register_forward_hook(hook)
-                handles.append(handle)
-                num_layer += 1
+    names = {
+        module: name
+        for name, module in model.named_modules()
+    } if named_layers else {}
+    layers = list(model.net)
+    for i, layer in enumerate(layers):
+        if include_output and i == len(layers) - 1:
+            selected = [layer]
+        elif layer_type is None:
+            selected = layer.modules()
+        else:
+            selected = (module for module in layer.modules()
+                        if isinstance(module, layer_type))
+        for module in selected:
+            key = (
+                names[module] if named_layers else
+                f"{activations_keys_prefix}_{instance}_layer_{len(handles) + 1}"
+            )
+            if named_layers and key in activations:
+                continue
+            hook, _ = _get_activation(key, activations)
+            handles.append(module.register_forward_hook(hook))
+            if layer_type is nn.Conv1d and isinstance(module, nn.Conv1d):
+                conv_layer_info.append(module.kernel_size[0])
 
     return activations, handles, conv_layer_info
 
@@ -362,17 +420,21 @@ def aggregate_activations(
         Dict[str, npt.NDArray]
             A dictionary where keys are model identifiers and values are lists of activations corresponding to those model identifiers.
 
-    Example:
-        >>> activations = {
-        ...     'model1_layer_1': [0.1, 0.2],
-        ...     'model1_layer_2': [0.3, 0.4],
-        ...     'model2_layer_1': [0.5, 0.6]
-        ... }
-        >>> _aggregate_activations(activations)
-        {
-            'model1': [[0.1, 0.2], [0.3, 0.4]],
-            'model2': [[0.5, 0.6]]
-        }
+
+    Examples
+    --------
+    Combine successive layers of an existing activation dictionary.
+
+    .. code-block:: python
+
+        import numpy as np
+        from cebra_lens import aggregate_activations
+
+        by_run = aggregate_activations({
+            "model_0_layer_1": np.zeros((3, 12)),
+            "model_0_layer_2": np.ones((2, 12)),
+        })
+        first_layer, second_layer = by_run["model_0"]
     """
 
     aggregated_activations = {}
@@ -413,6 +475,17 @@ def get_activations(
     Returns:
         Dict[str, npt.NDArray]
             Dictionary with model label prefixes as keys and lists of activation arrays as values.
+
+    Examples
+    --------
+    Collect grouped convolutional activations from two fitted models on the same data.
+
+    .. code-block:: python
+
+        from cebra_lens import get_activations
+
+        runs = get_activations({"trained": [model_a, model_b]}, neural_data)
+        first_run = runs["trained"][0]
     """
     activations = activations or {}
 

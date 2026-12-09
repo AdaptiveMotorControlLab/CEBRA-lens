@@ -1,10 +1,23 @@
 # 📚 Repository organization
-This Github repository contains scripts, notebooks and package code without the Models and the Data. The data can be found [here](https://figshare.com/s/60adb075234c2cc51fa3?file=36869049) and an example usage of the data can be found in this [demo](https://cebra.ai/docs/demo_notebooks/Demo_Allen.html). 
 
-The `demos` folder contains two notebooks:
-- `ModelGenerator.ipynb` which was used to generate the models for the demo analysis notebook. It is meant to be run on Colab and was thus not scripted.
-- `Demo-Notebook.ipynb` contains the demo that goes over the whole package. It is more descriptive than the scripts and more flexible. This is the reference for understanding how the functions work.
+## Demo data and models
 
-The `cebra_lens` folder contains the package built to replicate the analysis on the same or different models.
+- The [hippocampus demo](../../demos/UsageDemoGENERAL.ipynb) uses rat hippocampus
+  recordings that CEBRA downloads on first use.
+- The [Allen visual demo](../../demos/UsageDemoVISUAL.ipynb) uses four VISp
+  recordings and features for the movie stimulus. Extract the
+  [Figshare archive](https://figshare.com/s/60adb075234c2cc51fa3?file=36869049)
+  and set `data_dir` in the notebook to the folder containing `allen/` if the
+  notebook cannot find the data automatically.
 
-![Abstract figure](images/abstractfig.png)
+Both demos load the published single-session and multi-session checkpoints and
+fit Unified CEBRA locally when needed. The first fit can take time, especially
+on CPU. Subsequent runs reuse local checkpoints. Set `retrain = True` to use
+local fits for all model types. [Published checkpoints](https://zenodo.org/records/15737779)
+
+## Repository layout
+
+- `cebra_lens/` contains the capture, metrics, and plotting APIs.
+- `demos/` contains the analysis notebooks and the [custom metric template](examples/metric_template.md).
+- `docs/` contains the book pages. [Build the book locally](../README.md).
+- `tests/` contains the library tests.

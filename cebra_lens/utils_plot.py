@@ -8,6 +8,7 @@ from .quantification.decoder import DecodeResult
 import cebra
 import matplotlib.axes
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 import numpy as np
 import numpy.typing as npt
 import seaborn as sns
@@ -15,30 +16,55 @@ import torch
 
 
 def style():
-    """
-    Set the style of the plots.
+    """Apply the CEBRA-Lens defaults to subsequent Matplotlib figures.
 
-    This function sets the font color, size and weight, and axis label properties
-    for a matplotlib plot using the Google style guidelines.
+    Examples
+    --------
+    Apply the style temporarily while drawing a plain Matplotlib figure.
+
+    .. code-block:: python
+
+        import matplotlib.pyplot as plt
+        from cebra_lens import style
+
+        with plt.rc_context():
+            style()
+            fig, ax = plt.subplots()
+            ax.plot([1, 2, 3], [0.4, 0.6, 0.7])
     """
-    font_color = "black"
-    font_size = 18
     plt.rcParams.update({
-        "text.color": font_color,
-        "axes.labelcolor": font_color,
-        "axes.labelsize": font_size,
-        # "axes.titleweight": "bold",
-        "axes.titlesize": font_size,
-        "xtick.labelcolor": font_color,
-        "xtick.labelsize": font_size,
-        "ytick.labelcolor": font_color,
-        "ytick.labelsize": font_size,
+        "text.color": "black",
+        "axes.labelcolor": "black",
+        "axes.labelsize": 20,
+        "axes.titlesize": 18,
+        "xtick.labelcolor": "black",
+        "xtick.labelsize": 15,
+        "ytick.labelcolor": "black",
+        "ytick.labelsize": 15,
         "font.weight": "regular",
         "svg.fonttype": "none",
+        "axes.facecolor": "none",
+        "figure.facecolor": "none",
+        "savefig.transparent": True,
+        "axes.grid": False,
+        "axes.edgecolor": "black",
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.spines.bottom": True,
+        "axes.spines.left": True,
     })
 
-    plt.rc("axes.spines", top=False, bottom=True, left=True, right=False)
-    plt.rc("axes", edgecolor=font_color)
+
+def _style_axes(ax, *, despine=True, trim=False):
+    ax.figure.patch.set_alpha(0)
+    ax.patch.set_alpha(0)
+    ax.grid(False, which="both")
+    ax.tick_params(axis="both", which="major", labelsize=15)
+    ax.xaxis.label.set_fontsize(20)
+    ax.yaxis.label.set_fontsize(20)
+    ax.title.set_fontsize(18)
+    if despine:
+        sns.despine(ax=ax, offset=10, trim=trim)
 
 
 class _BasePlot:
@@ -56,9 +82,9 @@ class _BasePlot:
         axis: Optional[matplotlib.axes.Axes],
         figsize: Tuple[np.float64, np.float64],
     ):
-        style()
         if axis is None:
-            self.fig, self.ax = plt.subplots(figsize=figsize)
+            self.fig, self.ax = plt.subplots(figsize=figsize,
+                                             constrained_layout=True)
         else:
             self.ax = axis
             self.fig = self.ax.figure
@@ -111,7 +137,9 @@ class _GenericPlot(_BasePlot):
                     linestyle="-",
                     marker="D",
                     color=color,
-                    alpha=0.5,
+                    linewidth=0.8,
+                    markersize=3,
+                    alpha=0.35,
                     ax=self.ax,  # Ensure correct axis usage
                 )
 
@@ -127,15 +155,19 @@ class _GenericPlot(_BasePlot):
                 linestyle="-",
                 marker="D",
                 color=color,
-                alpha=1,
+                linewidth=2,
+                markersize=5,
                 label=f"Mean {key}",
+                legend=False,
                 ax=self.ax,
             )
 
-        self.ax.set_title(self.title, fontsize=15)
-        self.ax.set_xlabel("Layer #", fontsize=12)
-        self.ax.set_ylabel(f"{y_axis}", fontsize=12)
-        sns.despine(ax=self.ax)
+        self.ax.set_title(self.title, pad=12)
+        self.ax.set_xlabel("Layer")
+        self.ax.set_ylabel(y_axis)
+        self.ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+        self.ax.legend(frameon=False, fontsize=13)
+        _style_axes(self.ax, trim=True)
 
 
 class RDMPlotOracle(_GenericPlot):
@@ -189,7 +221,18 @@ class RDMPlotOracle(_GenericPlot):
         return data
 
     def plot(self):
-        """Plots correlation of RDM with Oracle data across layers"""
+        """Plots correlation of RDM with Oracle data across layers
+
+        Examples
+        --------
+        Draw the oracle correlations from a grouped RDM calculation.
+
+        .. code-block:: python
+
+            from cebra_lens import RDMPlotOracle
+
+            RDMPlotOracle(rdm_results).plot()
+        """
         return super().plot(self.plot_data, "Correlation with Oracle RDM")
 
 
@@ -244,7 +287,18 @@ class DistancePlot(_GenericPlot):
         return data
 
     def plot(self, y_axis: str):
-        """Plots distance metric across layers"""
+        """Plots distance metric across layers
+
+        Examples
+        --------
+        Draw precomputed layer distances with a custom vertical label.
+
+        .. code-block:: python
+
+            from cebra_lens import DistancePlot
+
+            DistancePlot({"trained": [[0.2, 0.4]]}).plot("Cosine distance")
+        """
         return super().plot(self.plot_data, y_axis)
 
 
@@ -277,15 +331,15 @@ class DecodingPlot(_GenericPlot):
         label_types: List[str] = None,
         plot_error: bool = False,
         figsize: Tuple[np.float64, np.float64] = (15, 5),
-        axis: Optional[matplotlib.axes.Axes] = None, 
+        axis: Optional[matplotlib.axes.Axes] = None,
     ):
-        
-        # Use the first DecodeResult to infer the label type : regression or classification 
-        first_group_results = next(iter(results_dict.values())).tolist()
+
+        # Use the first DecodeResult to infer the label type : regression or classification
+        first_group_results = next(iter(results_dict.values()))
         first_layer_result = next(iter(first_group_results[0].values()))
-       
+
         this_type = first_layer_result.label_types[label]
-        
+
         if not plot_error:
             base_title = "Layer-wise decoding performance"
         else:
@@ -312,7 +366,7 @@ class DecodingPlot(_GenericPlot):
         self.unique_keys = list(
             self.results_dict.keys())  # Define unique keys here
         self.colors = sns.color_palette("husl", len(self.unique_keys))
-    
+
     def _y_axis_label(self) -> str:
         """Pick the correct y-axis label from self.this_type and self.plot_error."""
         if self.this_type == "classification":
@@ -361,7 +415,18 @@ class DecodingPlot(_GenericPlot):
         return out
 
     def plot(self):
-        """Plots decoding accuracy (or error) across layers."""
+        """Plots decoding accuracy (or error) across layers.
+
+        Examples
+        --------
+        Draw layer-wise decoding scores for one target.
+
+        .. code-block:: python
+
+            from cebra_lens import DecodingPlot
+
+            DecodingPlot({"trained": [layer_scores]}, label=0).plot()
+        """
         y_axis = self._y_axis_label()
         return super().plot(self.plot_data, y_axis)
 
@@ -389,6 +454,18 @@ def plot_rdm_correlation(
     Returns:
         fig : matplotlib.figure.Figure
             The generated figure containing the RDM comparison plot.
+
+    Examples
+    --------
+    Plot the correlation column of a grouped oracle RDM result.
+
+    .. code-block:: python
+
+        import numpy as np
+        from cebra_lens import plot_rdm_correlation
+
+        matrix = np.array([[0.0, 0.8], [0.8, 0.0]])
+        plot_rdm_correlation({"trained": [[(matrix, 0.3), (matrix, 0.6)]]})
     """
 
     return RDMPlotOracle(results_dict=rdm_dict,
@@ -420,6 +497,17 @@ def plot_distance(
     Returns:
         fig : matplotlib.figure.Figure
             The generated figure containing the RDM comparison plot.
+
+    Examples
+    --------
+    Plot two runs of distance measurements over three layers.
+
+    .. code-block:: python
+
+        from cebra_lens import plot_distance
+
+        plot_distance({"trained": [[0.2, 0.4, 0.6], [0.3, 0.4, 0.5]]},
+                      y_axis="Cosine distance", figsize=(5, 4))
     """
 
     return DistancePlot(
@@ -459,14 +547,26 @@ def plot_layer_decoding(
     Returns:
         fig : matplotlib.figure.Figure
             The generated figure containing the decoding scored per layer per model.
+
+    Examples
+    --------
+    Plot test scores for two layers of one run.
+
+    .. code-block:: python
+
+        from cebra_lens import DecodeResult, plot_layer_decoding
+
+        first = DecodeResult(0.4, [0.6], [0.4], ["regression"])
+        second = DecodeResult(0.7, [0.3], [0.7], ["regression"])
+        plot_layer_decoding({"trained": [{0: first, 1: second}]}, label=0)
     """
-    
+
     return DecodingPlot(
         results_dict=results_dict,
         title=title,
         dataset_label=dataset_label,
         label=label,
-        label_types=label_types, 
+        label_types=label_types,
         plot_error=plot_error,
         figsize=figsize,
     ).plot(**kwargs)
@@ -500,10 +600,7 @@ class ModelDecodingPlot(_BasePlot):
         plot_error: bool = False,
     ):
 
-        self.figsize = (
-            len(results_dict) * 2,
-            6,
-        )  # Set figure size based on the number of models
+        self.figsize = (max(3.5, len(results_dict) * 1.5), 4)
         super().__init__(
             axis, self.figsize
         )  # Call parent constructor to initialize self.fig and self.ax
@@ -522,12 +619,25 @@ class ModelDecodingPlot(_BasePlot):
         """Plotting logic to plot the decoding scores across models.
         
         The x-axis are the model labels, and the y-axis are the decoding scores values.
+
+        Examples
+        --------
+        Draw the distribution of final-embedding scores for one target.
+
+        .. code-block:: python
+
+            from cebra_lens import DecodeResult, ModelDecodingPlot
+
+            score = DecodeResult(0.8, [0.2], [0.8], ["regression"])
+            ModelDecodingPlot({"trained": [{0: score}]}, palette="hls",
+                              dataset_label=None, axis=None, label=0).plot()
         """
 
         x_positions = list(range(1,
                                  len(self.results_dict) +
                                  1))  # X positions for scatter points
 
+        rng = np.random.default_rng(0)
         for i, (key, results) in enumerate(self.results_dict.items()):
             if (self.dataset_label == "visual"):
                 # for visual dataset get accuracy
@@ -552,10 +662,9 @@ class ModelDecodingPlot(_BasePlot):
 
             mean_error = np.mean(score)
             color = self.palette[i]
-            self.ax.scatter(np.ones_like(score) * x_positions[i],
-                            score,
-                            color=color,
-                            alpha=0.3)
+            jitter = rng.uniform(-0.15, 0.15, len(score)) if len(score) > 1 else 0
+            self.ax.scatter(x_positions[i] + jitter, score, color="black",
+                            s=12, alpha=0.75)
             self.ax.scatter(
                 x_positions[i],
                 mean_error,
@@ -566,13 +675,12 @@ class ModelDecodingPlot(_BasePlot):
             )
         self.ax.set_xlabel("Model")
         self.ax.set_ylabel(f"{self.plot_label} {measure}")
-        self.ax.set_title(f"Comparison of {self.plot_label} Across Models")
+        self.ax.set_title("Decoding by model", pad=12)
         self.ax.set_xticks(x_positions)
-        self.ax.set_xticklabels(
-            self.results_dict.keys())  # Set model names as x-tick labels
-        self.ax.legend()  # Show legend for model labels
-        sns.despine(
-            ax=self.ax)  # Remove top and right spines for aesthetic reasons
+        self.ax.set_xlim(0.5, len(x_positions) + 0.5)
+        _style_axes(self.ax, trim=len(x_positions) > 1)
+        self.ax.set_xticks(x_positions, labels=list(self.results_dict),
+                           rotation=45, ha="right", rotation_mode="anchor")
 
 
 def plot_decoding(
@@ -604,6 +712,17 @@ def plot_decoding(
     Returns:
         fig : matplotlib.figure.Figure
             The generated figure displaying the comparison of decoding scores across models.
+
+    Examples
+    --------
+    Plot the grouped scores for the first decoded target.
+
+    .. code-block:: python
+
+        from cebra_lens import DecodeResult, plot_decoding
+
+        score = DecodeResult(0.8, [0.2], [0.8], ["regression"])
+        plot_decoding({"trained": [{0: score}]}, label=0)
     """
     return ModelDecodingPlot(
         results_dict=results_dict,
@@ -662,25 +781,13 @@ class _EmbeddingPlot:
                 f"Please provide two sets of embeddings if you want to plot a comparison_groups tuple, got {len(embeddings)} sets instead."
             )
 
+        num_samples = max(embeddings[0][0].shape)
+        self.sample_plot = (num_samples if sample_plot is None else min(
+            sample_plot, num_samples))
         if len(embeddings) == 1:
             self.embeddings = embeddings[0]
-            if sample_plot is None or sample_plot > embeddings[0].shape[1]:
-                self.sample_plot = embeddings[0].shape[1]
-            else:
-                self.sample_plot = sample_plot
-
         else:
-            #self.embeddings_1 = embeddings[0]
-            #self.embeddings_2 = embeddings[1]
-            if sample_plot is None or sample_plot > embeddings[0][0].shape[1]:
-                self.sample_plot = embeddings[0][0].shape[1]
-            else:
-                self.sample_plot = sample_plot
-
             self.comparison_groups = comparison_groups
-
-        #NOTE(celia): the sampling so that embeddings and labels have the same number of samples
-        # is a bit weird for now.
 
     def _multi_padding_check(self, embeddings_1, embeddings_2):
         """Check if the two embeddings have the same number of layer. 
@@ -724,6 +831,7 @@ class _EmbeddingPlot:
                     2,
                     max(self.num_layers_1, self.num_layers_2),
                     figsize=(15, 10),
+                    squeeze=False,
                     subplot_kw={"projection": "3d"},
                 )
             else:
@@ -734,7 +842,10 @@ class _EmbeddingPlot:
                     subplot_kw={"projection": "3d"},
                 )
         else:
-            self.ax = axis
+            self.ax = np.asarray(axis, dtype=object)
+            self.fig = self.ax.flat[0].figure
+        if len(embeddings) == 1:
+            self.ax = np.atleast_1d(self.ax)
         return self.ax
 
     def _plot_hippocampus(
@@ -841,7 +952,7 @@ class _EmbeddingPlot:
                     **kwargs,
                 )
 
-            ax.grid(False)
+            _style_axes(ax, despine=False)
             ax.xaxis.pane.fill = False
             ax.yaxis.pane.fill = False
             ax.zaxis.pane.fill = False
@@ -851,21 +962,15 @@ class _EmbeddingPlot:
 
             ax.set_title(titles[i], y=1)
             ax.axis("off")
-            plt.subplots_adjust(wspace=0, hspace=0)
-            plt.tight_layout()
 
     def plot_embedding(self, group_name: str, **kwargs):
-        """Plots embedding layers for a single model.
-
-        Args:
-            group_name : str
-                The name of the group to be used for the plot title.
-        """
-
-        return self.plot_embedding_layers(axs=self.axs,
-                                          embeddings=self.embeddings,
-                                          group_name=group_name,
-                                          **kwargs)
+        """Plot embedding layers for a single model."""
+        self.plot_embedding_layers(axs=self.axs,
+                                   embeddings=self.embeddings,
+                                   group_name=group_name,
+                                   **kwargs)
+        self.fig.tight_layout()
+        return self.fig
 
 
 def compare_embeddings_layers(
@@ -900,6 +1005,19 @@ def compare_embeddings_layers(
     Returns:
         fig : matplotlib.figure.Figure
             The generated figure containing the embedding comparison plots.
+
+    Examples
+    --------
+    Show two sets of three-dimensional layer projections side by side.
+
+    .. code-block:: python
+
+        import numpy as np
+        from cebra_lens import compare_embeddings_layers
+
+        rng = np.random.default_rng(0)
+        first, second = rng.normal(size=(2, 40, 3))
+        compare_embeddings_layers([first], [second], labels="gray", sample_plot=40)
     """
 
     embeddings = _EmbeddingPlot(
@@ -928,8 +1046,8 @@ def compare_embeddings_layers(
         f"CEBRA across layers comparison",
         fontsize=20,
     )
-    plt.subplots_adjust(wspace=0, hspace=0)
-    plt.tight_layout()
+    embeddings.fig.tight_layout()
+    return embeddings.fig
 
 
 def plot_embeddings(
@@ -963,6 +1081,19 @@ def plot_embeddings(
     Returns:
         fig : matplotlib.figure.Figure
             The generated figure containing the embedding plots.
+
+    Examples
+    --------
+    Color a three-dimensional embedding by its sample labels.
+
+    .. code-block:: python
+
+        import numpy as np
+        from cebra_lens import plot_embeddings
+
+        points = np.random.default_rng(0).normal(size=(60, 3))
+        plot_embeddings([points], labels=np.arange(60), group_name="Trained",
+                        sample_plot=60)
     """
     if not isinstance(labels, str) and len(labels.shape) > 1:
         raise ValueError(
@@ -976,6 +1107,7 @@ def plot_embeddings(
                 "If data is not a dictionary, group_name must be provided.")
         data_dict = {group_name: [data]}
 
+    fig = None
     for group_name, models in data_dict.items():
         for i, embs in enumerate(models):
             fig = _EmbeddingPlot(
@@ -985,6 +1117,7 @@ def plot_embeddings(
                 sample_plot=sample_plot,
                 axis=ax,
             ).plot_embedding(group_name=f"{group_name} instance {i}", **kwargs)
+    return fig
 
 
 class _ActivationPlot:
@@ -1042,8 +1175,12 @@ class _ActivationPlot:
         if axis is None:
             self.fig, self.axes = plt.subplots(self.num_layers,
                                                1,
-                                               figsize=self.figsize)
+                                               figsize=self.figsize,
+                                               squeeze=False,
+                                               constrained_layout=True)
+            self.axes = self.axes[:, 0]
         else:
+            self.fig = axis.figure
             self.axes = [axis] + [
                 axis.figure.add_subplot(self.num_layers, 1, i + 2)
                 for i in range(self.num_layers)
@@ -1051,14 +1188,6 @@ class _ActivationPlot:
 
     def plot(self):
         """Handles plotting logic."""
-        # self.axes[0].imshow(self.input_data.T[:, 0:self.sample_plot],
-        #                     aspect="auto")
-        # self.axes[0].set_title("Input Data")
-        # self.axes[0].set_ylabel("Channel #")
-        # self.axes[0].set_xlabel("Time")
-        # self.axes[0].grid(False)
-
-        # Plot the embeddings for each layer
         for i in range(self.num_layers):
             self.axes[i].imshow(
                 self.embeddings[i][:, 0:self.sample_plot],
@@ -1069,13 +1198,11 @@ class _ActivationPlot:
                 layer_title = "Output Layer"
             else:
                 layer_title = f"Layer {i + 1}"
-            self.axes[i].set_title(layer_title)
-            self.axes[i].set_ylabel("Unit #")
-            self.axes[i].set_xlabel("Time")
-            self.axes[i].grid(False)
-
-        # Adjust layout for better spacing
-        plt.tight_layout()
+            self.axes[i].set_title(layer_title, pad=10)
+            self.axes[i].set_ylabel("Unit")
+            if i == self.num_layers - 1:
+                self.axes[i].set_xlabel("Time")
+            _style_axes(self.axes[i])
 
 
 def plot_activations(
@@ -1110,6 +1237,19 @@ def plot_activations(
     Returns:
         fig : matplotlib.figure.Figure
             The matplotlib figure object containing the plots.
+
+    Examples
+    --------
+    Show the first 50 time samples from two layers.
+
+    .. code-block:: python
+
+        import numpy as np
+        from cebra_lens import plot_activations
+
+        rng = np.random.default_rng(0)
+        layers = [rng.normal(size=(12, 100)), rng.normal(size=(4, 100))]
+        plot_activations(layers, sample_plot=50, figsize=(5, 5))
     """
 
     data_dict = data
@@ -1165,24 +1305,8 @@ class _HeatMapsPlot:
         self.cbar_label = cbar_label
         self.color_map = color_map
         self.figsize = figsize
-        self.num_matrices = len(cka_matrices)
-
         self.num_comparisons = len(cka_matrices)
         self.axs = self._define_ax(axis)
-        self.cbar_ax = self.fig.add_axes([0.13, -0.04, 0.3, 0.03])
-        self.heatmap_kwargs = {
-            "cbar": show_cbar,
-            "cbar_ax": self.cbar_ax,
-            "vmin": 0,
-            "vmax": 1,
-            "cmap": color_map,
-            "cbar_kws": {
-                "label": cbar_label,
-                "orientation": "horizontal"
-            },
-        }
-        if self.num_comparisons == 1:
-            self.axs = [self.axs]  # handle the 1 comparison case
 
     def _define_ax(
             self,
@@ -1197,30 +1321,33 @@ class _HeatMapsPlot:
             A ``matplotlib.axes.Axes`` on which to generate the plot.
         """
         if axis is None:
-            self.fig, self.axs = plt.subplots(1,
-                                              self.num_comparisons,
-                                              figsize=self.figsize)
-
+            self.fig, axis = plt.subplots(1, self.num_comparisons,
+                                          figsize=self.figsize,
+                                          constrained_layout=True)
         else:
-            self.axs = axis
-        return self.axs
+            self.fig = np.asarray(axis, dtype=object).flat[0].figure
+        return np.atleast_1d(axis).ravel()[:self.num_comparisons]
 
     def plot(self):
         """Handles plotting logic."""
         for i, (key, value) in enumerate(self.cka_matrices.items()):
-
+            value = np.asarray(value)
             sns.heatmap(value,
                         ax=self.axs[i],
                         annot=self.annot,
-                        **self.heatmap_kwargs)
+                        annot_kws={"fontsize": 12},
+                        vmin=0,
+                        vmax=1,
+                        cmap=self.color_map,
+                        cbar=False)
 
             num_layers = value.shape[1]
             num_models = value.shape[0]
 
-            self.axs[i].set_title(key.replace("_", " "))
+            self.axs[i].set_title(key.replace("_", " "), pad=10)
             self.axs[i].set_xlabel("Layer")
             if i == 0:
-                self.axs[i].set_ylabel("Model Instantiation", fontsize=12)
+                self.axs[i].set_ylabel("Model run")
                 self.axs[i].set_yticks(np.arange(num_models) + 0.5)
                 self.axs[i].set_yticklabels(
                     [m for m in range(1, num_models + 1)])
@@ -1231,11 +1358,16 @@ class _HeatMapsPlot:
             self.axs[i].set_xticks(np.arange(num_layers) + 0.5)
             self.axs[i].set_xticklabels(
                 [f"L{l}" for l in range(1, num_layers + 1)])
+            _style_axes(self.axs[i])
 
-        # Adjust layout
-        plt.subplots_adjust(wspace=0.1, right=0.9)
-        self.fig.suptitle("Similarity between model representations (CKA)",
-                          fontsize=16)
+        if self.show_cbar:
+            colorbar = self.fig.colorbar(self.axs[0].collections[-1],
+                                         ax=self.axs.tolist(),
+                                         orientation="horizontal",
+                                         fraction=0.08, pad=0.14,
+                                         label=self.cbar_label)
+            _style_axes(colorbar.ax, despine=False)
+        self.fig.suptitle("Representation similarity (CKA)", fontsize=20)
 
 
 def plot_cka_heatmaps(
@@ -1267,6 +1399,17 @@ def plot_cka_heatmaps(
     Returns: 
         fig : matplotlib.figure.Figure
             The matplotlib figure object containing the CKA heatmaps.
+
+    Examples
+    --------
+    Show two runs across three layers with a shared CKA scale.
+
+    .. code-block:: python
+
+        from cebra_lens import plot_cka_heatmaps
+
+        plot_cka_heatmaps({"A_v_B": [[0.4, 0.6, 0.8], [0.3, 0.5, 0.7]]},
+                          annot=True, figsize=(5, 4))
     """
     return _HeatMapsPlot(
         cka_matrices=cka_matrices,
@@ -1330,19 +1473,8 @@ class _RDMPlots:
         self.dataset_label = dataset_label
         self.cmap = cmap
         self.figsize = figsize
-        self.ax = self._define_ax(axis)
         self.num_bins = num_bins
-        if len(self.rdms) == 1:
-            self.ax = [self.ax]
-
-        if self.figsize == None:
-            self.y_size = max(6, 3 * len(rdms))
-            self.x_size = max(6, 5 * len(rdms))
-        elif isinstance(self.figsize, tuple):
-            self.x_size = self.figsize[0]
-            self.y_size = self.figsize[1]
-
-        self.fig.set_size_inches(self.x_size, self.y_size)
+        self.ax = self._define_ax(axis)
 
         if len(self.rdms) != len(self.titles):
             raise ValueError(
@@ -1404,11 +1536,12 @@ class _RDMPlots:
             A ``matplotlib.axes.Axes`` on which to generate the plot.
         """
         if axis is None:
-            self.fig, self.ax = plt.subplots(1, len(self.rdms))
-
+            figsize = self.figsize or (max(6, 4 * len(self.rdms)), 6)
+            self.fig, axis = plt.subplots(1, len(self.rdms), figsize=figsize,
+                                          constrained_layout=True)
         else:
-            self.ax = axis
-        return self.ax
+            self.fig = np.asarray(axis, dtype=object).flat[0].figure
+        return np.atleast_1d(axis).ravel()[:len(self.rdms)]
 
     def plot(self):
         """Handles plotting logic.
@@ -1419,7 +1552,7 @@ class _RDMPlots:
 
         for i, rdm in enumerate(self.rdms):
             cax = self.ax[i].imshow(rdm, cmap=self.cmap, aspect="equal")
-            self.ax[i].set_title(self.titles[i], fontsize=10)
+            self.ax[i].set_title(self.titles[i], pad=10)
 
             if self.dataset_label == "HPC":
                 # Set the x and y ticks
@@ -1433,7 +1566,7 @@ class _RDMPlots:
                 self.ax[i].set_yticklabels(self.tick_labels)
                 if i == 0:
                     self.ax[i].text(
-                        -0.15,
+                        -0.25,
                         0.6,
                         "Direction 1",
                         color="black",
@@ -1442,7 +1575,7 @@ class _RDMPlots:
                         rotation=90,
                     )
                     self.ax[i].text(
-                        -0.15,
+                        -0.25,
                         0.1,
                         "Direction 2",
                         color="black",
@@ -1452,7 +1585,7 @@ class _RDMPlots:
                     )
                 self.ax[i].text(
                     0.1,
-                    -0.15,
+                    -0.25,
                     "Direction 1",
                     color="black",
                     fontsize=14,
@@ -1460,7 +1593,7 @@ class _RDMPlots:
                 )
                 self.ax[i].text(
                     0.6,
-                    -0.15,
+                    -0.25,
                     "Direction 2",
                     color="black",
                     fontsize=14,
@@ -1472,35 +1605,36 @@ class _RDMPlots:
                     size = rdm.shape[0]
                     num_categories = len(self.tick_labels)
                     block_size = size / num_categories
-                    tick_positions = np.arange(block_size / 2, size,
-                                               block_size)
+                    tick_positions = (np.arange(num_categories) + 0.5) * block_size - 0.5
 
                     self.ax[i].set_xticks(tick_positions)
                     self.ax[i].set_yticks(tick_positions)
-                    self.ax[i].set_xticklabels(self.tick_labels,
-                                               rotation=90,
-                                               ha="right")
+                    self.ax[i].set_xticklabels(self.tick_labels)
                     self.ax[i].set_yticklabels(self.tick_labels)
                 else:
                     self.ax[i].set_xticks(
                         np.linspace(0, rdm.shape[1] - 1, num_ticks))
                     self.ax[i].set_yticks(
                         np.linspace(0, rdm.shape[0] - 1, num_ticks))
-                    self.ax[i].set_xticklabels(self.tick_labels,
-                                               rotation=90,
-                                               ha="right",
-                                               fontsize=6)
-                    self.ax[i].set_yticklabels(self.tick_labels, fontsize=6)
+                    self.ax[i].set_xticklabels(self.tick_labels)
+                    self.ax[i].set_yticklabels(self.tick_labels)
 
-        plt.suptitle("Representational Dissimilarity Matrix (RDM)")
-        plt.tight_layout()
-        plt.subplots_adjust(bottom=0.2)
+            ax = self.ax[i]
+            tick_indices = np.linspace(0, len(self.tick_labels) - 1,
+                                       min(9, len(self.tick_labels)), dtype=int)
+            labels = np.asarray(self.tick_labels)[tick_indices]
+            ax.set_xticks(ax.get_xticks()[tick_indices], labels,
+                          rotation=45, ha="right")
+            ax.set_yticks(ax.get_yticks()[tick_indices], labels)
+            _style_axes(ax)
 
-        self.fig.colorbar(cax,
-                          ax=self.ax,
-                          orientation="horizontal",
-                          fraction=0.05,
-                          label=self.metric)
+        self.fig.suptitle("Representational Dissimilarity Matrix (RDM)",
+                          fontsize=20)
+        colorbar = self.fig.colorbar(cax, ax=self.ax.tolist(),
+                                     orientation="horizontal",
+                                     fraction=0.08, pad=0.16,
+                                     label=self.metric)
+        _style_axes(colorbar.ax, despine=False)
 
 
 def plot_rdm(
@@ -1543,6 +1677,19 @@ def plot_rdm(
     Returns:
         fig : matplotlib.figure.Figure
             The figure object containing the plotted RDMs.
+
+    Examples
+    --------
+    Plot one matrix for two stimulus conditions.
+
+    .. code-block:: python
+
+        import numpy as np
+        from cebra_lens import plot_rdm
+
+        matrix = np.array([[0.0, 0.8], [0.8, 0.0]])
+        plot_rdm([matrix], labels=np.array([0, 1]), discrete=True,
+                 dataset_label=None, titles=["Embedding"])
     """
 
     return _RDMPlots(
@@ -1606,6 +1753,19 @@ def plot_rdm_all(
     Returns:
         fig : matplotlib.figure.Figure
             The figure object containing the plotted RDMs.
+
+    Examples
+    --------
+    Plot the matrices from each run in a grouped RDM result.
+
+    .. code-block:: python
+
+        import numpy as np
+        from cebra_lens import plot_rdm_all
+
+        matrix = np.array([[0.0, 0.8], [0.8, 0.0]])
+        plot_rdm_all({"trained": [[(matrix, None)]]}, labels=np.array([0, 1]),
+                     discrete=True, titles=["Embedding"])
     """
     for key, data_list in rdms.items():
         for inner_list in data_list:

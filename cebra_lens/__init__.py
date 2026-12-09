@@ -5,6 +5,7 @@ from .quantification.decoder import *
 from .quantification.distance import *
 from .quantification.rdm_metric import *
 from .quantification.tsne import *
+from .representations import Representations, get_representations
 from .utils import *
 from .utils_allen import *
 from .utils_hpc import *

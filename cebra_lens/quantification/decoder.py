@@ -1,18 +1,16 @@
-from typing import Dict, Optional, Tuple, Type
-from typing import NamedTuple, List, Any
-from typing import Union
+from typing import Dict, List, NamedTuple, Optional, Tuple, Type, Union
 
 import cebra
 import matplotlib
 import numpy as np
 import numpy.typing as npt
-import sklearn.metrics
-from sklearn.model_selection import GridSearchCV
-from sklearn.metrics import make_scorer, accuracy_score, mean_absolute_error, r2_score
-from sklearn.utils.multiclass import type_of_target
 import torch
 import torch as pt
 import torch.nn as nn
+from sklearn.metrics import (accuracy_score, make_scorer, mean_absolute_error,
+                             r2_score)
+from sklearn.model_selection import GridSearchCV
+from sklearn.utils.multiclass import type_of_target
 
 from cebra_lens import utils_plot, utils_wrapper
 
@@ -28,50 +26,65 @@ class DecodeResult(NamedTuple):
     overall_score: float
     per_label_error: List[float]
     per_label_score: List[float]
-    label_types: List[str] # for each label either regression or classification 
-    
+    label_types: List[str] # for each label either regression or classification
+
 def decoding(
     embedding_train: pt.tensor,
     embedding_test: pt.tensor,
     train_label: npt.NDArray,
     test_label: npt.NDArray,
 ) -> DecodeResult:
-    """ Decode embeddings via per-label KNNDecoder hyperparameter search.  
-      
-    For each label, determines whether it's a regression (continuous) or classification (discrete)
-    task, then runs a grid search over KNN neighbors using R² for regression targets, accuracy for classification targets.
-    
-    Args:
-        embedding_train : pt.tensor
-            The part of the output embedding to use as training for the decoding.
-        embedding_test : pt.tensor
-            The part of the output embedding to use as testing for the decoding.
-        train_label : npt.NDArray
-            The true labels corresponding to the training data.
-        test_label : npt.NDArray
-            The true labels corresponding to the validation data.
+    """Decode embeddings with a KNN hyperparameter search for each label.
 
-    Returns:
-        DecodeResult(
-            overall_score: float     # R² (if all regression), accuracy (if all classification), else None
-            per_label_error: List[float]  # MAE (regression) or 1–accuracy (classification)
-            per_label_score: List[float]  # R² or accuracy per label
-            label_types: str             # "regression" or "classification" per label 
-        )
+    The search scores continuous labels using R² and discrete labels using
+    classification accuracy.
 
+    Parameters
+    ----------
+    embedding_train : torch.Tensor
+        Embeddings used to train the decoder.
+    embedding_test : torch.Tensor
+        Embeddings used to evaluate the decoder.
+    train_label : numpy.ndarray
+        Labels corresponding to the training embeddings.
+    test_label : numpy.ndarray
+        Labels corresponding to the test embeddings.
+
+    Returns
+    -------
+    DecodeResult
+        Contains the overall score (R² for all-regression targets, accuracy
+        for all-classification targets, or None for mixed targets), per-label
+        errors (mean absolute error or one minus accuracy), per-label scores,
+        and the task type for each label.
+
+    Examples
+    --------
+    Evaluate how well embeddings predict a continuous target on held-out data.
+
+    .. code-block:: python
+
+        from cebra_lens import decoding
+
+        result = decoding(train_capture.layers["embedding"],
+                          test_capture.layers["embedding"],
+                          train_capture.align(train_targets),
+                          test_capture.align(test_targets))
+        score = result.per_label_score[0]
     """
-    if train_label.shape[1] > 1:
-        num_labels = train_label.shape[1]
-    else:
-        num_labels = 1
-        train_label = train_label.reshape(-1, 1)
-        test_label = test_label.reshape(-1, 1)
+    train_label = _as_numpy(train_label)
+    test_label = _as_numpy(test_label)
+    if train_label.ndim == 1:
+        train_label = train_label[:, None]
+    if test_label.ndim == 1:
+        test_label = test_label[:, None]
+    num_labels = train_label.shape[1]
     # type_of_target check if each label is continuous (float) or discrete (int) and may return:
     #  - "continuous"             → 1D float array (single‐output regression)
     #  - "continuous‑multioutput" → 2D float array (multi‑output regression)
     #  - "binary"/"multiclass"    → 1D int array (classification)
-    # Since we immediately split into 1D columns, we only ever see "continuous" vs classification types 
-    
+    # Since we immediately split into 1D columns, we only ever see "continuous" vs classification types
+
     raw_types  = [type_of_target(train_label[:, i]) for i in range(num_labels)]
     label_types = [
         "regression"     if t == "continuous" else
@@ -79,10 +92,13 @@ def decoding(
         for t in raw_types
     ]
     is_reg      = [mode == "regression" for mode in label_types]
-    
+
     # for each label find another K
-    param_grid = {"n_neighbors": np.arange(1, 11) ** 2}
-    
+    candidates = np.arange(1, 11)**2
+    param_grid = {
+        "n_neighbors": candidates[candidates <= len(train_label) // 2]
+    }
+
     predictions, test_labels_err, test_labels_score = [], [], []
     for i in range(num_labels):
         train_label_i = train_label[:, i]
@@ -104,7 +120,7 @@ def decoding(
         )
 
         gs.fit(embedding_train, train_label_i)
-        pred_label = gs.best_estimator_.predict(embedding_test)  
+        pred_label = gs.best_estimator_.predict(embedding_test)
 
         predictions.append(pred_label)
         if is_reg[i]:
@@ -115,7 +131,7 @@ def decoding(
             # Instead, use misclassification rate (1 – accuracy) as the error for classification tasks.
             acc = accuracy_score(test_label_i, pred_label)
             test_labels_err.append(1.0 - acc)
-            test_labels_score.append(acc)  
+            test_labels_score.append(acc)
 
     predictions = np.stack(np.array(predictions), axis=1)
     # only compute a global score if all labels use the same mode;
@@ -134,6 +150,12 @@ def decoding(
         label_types=label_types,
     )
 
+
+def _as_numpy(value):
+    return value.detach().cpu().numpy() if torch.is_tensor(
+        value) else np.asarray(value)
+
+
 class Decoding(_BaseMetric):
     """
     Decoding class for decoding neural data by layer using a given CEBRA model.
@@ -142,19 +164,21 @@ class Decoding(_BaseMetric):
         train_data : torch.Tensor
             The training data used for model transformation.
         train_label : npt.NDArray
-            The true labels corresponding to the training data.
+            Training targets. For unified solvers, pass one array per session.
         test_data : torch.Tensor
             The validation data used for testing the model.
         test_label : npt.NDArray
-            The true labels corresponding to the validation data.
+            Test targets. For unified solvers, pass one array per session.
         session_id : int, optional
             The session ID for multi-session models. For single-session no need to input it.
         dataset_label : str, optional
             The type of dataset being used for decoding.
         layer_type : Type[nn.Module]
             The type of layer to extract activations from. Defaults to None, meaning activations will be extracted from all layers.
-        output_only: bool
-            A bool which defines whether to calculation decoding scores for the activations layers of a model, or for the embeddings of the model. Default: True.
+        train_alignment_labels, test_alignment_labels : list of arrays, optional
+            Auxiliary variables used by unified solvers to align sessions before decoding.
+            Defaults to the corresponding decoding labels. Supply separate alignment
+            variables when evaluating prediction of targets unavailable at inference.
     """
 
     def __init__(
@@ -166,6 +190,9 @@ class Decoding(_BaseMetric):
         session_id: int = 0,
         dataset_label: str = None,
         layer_type: Optional[Type[nn.Module]] = nn.Conv1d,
+        *,
+        train_alignment_labels=None,
+        test_alignment_labels=None,
     ):
 
         self.train_label = train_label
@@ -175,8 +202,20 @@ class Decoding(_BaseMetric):
         self.session_id = session_id
         self.dataset_label = dataset_label
         self.layer_type = layer_type
+        self.train_alignment_labels = (train_label if train_alignment_labels
+                                       is None else train_alignment_labels)
+        self.test_alignment_labels = (test_label if test_alignment_labels
+                                      is None else test_alignment_labels)
 
     def output_information(self):
+        """Print the settings of an existing decoding analysis.
+
+        Examples
+        --------
+        .. code-block:: python
+
+            decoder.output_information()
+        """
         print(
             "The decoding analysis initialized with the following parameters:")
         print(f"Session ID: {self.session_id}")
@@ -206,9 +245,6 @@ class Decoding(_BaseMetric):
     ) -> Union[DecodeResult, np.ndarray]:
         """Decode a model by choosing the appropriate function base on the dataset.
         
-        Note: 
-            Currently compatible with multi-session and single-session data only.
-
         Args: 
             embedding_train : npt.NDArray
                 The part of the output embedding to use as training for the decoding.
@@ -226,12 +262,19 @@ class Decoding(_BaseMetric):
                 Array containing the decoding results based on the given embeddings and labels. Has different structure depending on the dataset used: e.g. 1D array of structure test_score, pos_test_err, pos_test_score for HPC dataset, or test_score, test_err, test_acc for Allen visual dataset.
 
         """
-        if (embedding_train.shape[0]
-                < embedding_train.shape[1]):  # should be samples X neurons
+        train_label, test_label = _as_numpy(train_label), _as_numpy(test_label)
+        embedding_train = _as_numpy(embedding_train)
+        embedding_test = _as_numpy(embedding_test)
+        if embedding_train.shape[0] != len(
+                train_label) == embedding_train.shape[1]:
             embedding_train = embedding_train.T
-        if (embedding_test.shape[0]
-                < embedding_test.shape[1]):  # should be samples X neurons
+        if embedding_test.shape[0] != len(
+                test_label) == embedding_test.shape[1]:
             embedding_test = embedding_test.T
+        if len(embedding_train) != len(train_label) or len(
+                embedding_test) != len(test_label):
+            raise ValueError(
+                "Decoding requires one target row per embedding row.")
 
         if dataset_label == "visual":
             results = decoding_frames(
@@ -264,8 +307,8 @@ class Decoding(_BaseMetric):
         """Decode neural data by layer using a given CEBRA model.
 
         Args:
-            model : cebra.intfegrations.sklearn.cebra.CEBRA
-                The CEBRA model that will be used to transform the data (either multi-session or single-session model for now).
+            model : CEBRA estimator or solver
+                The fitted model used to transform the data.
             output_only: bool
                 A bool which defines whether to calculation decoding scores for the activations layers of a model, or for the
                 embeddings of the model. Default: True.
@@ -273,100 +316,60 @@ class Decoding(_BaseMetric):
         Returns:
             Dict[int, DecodeResult]
                 Mapping from layer index (0=input/baseline, 1…N=layers) to its decoding result.
+
+        Examples
+        --------
+        Evaluate an existing decoder configuration on the layers of a fitted model.
+
+        .. code-block:: python
+
+            layer_scores = decoder.compute(fitted_model, output_only=False)
         """
-        transform_kwargs = {}
+        unified = utils_wrapper._is_unified(model)
+        train_labels, test_labels = self.train_label, self.test_label
+        if unified:
+            if self.session_id is None:
+                raise ValueError(
+                    "Unified decoding requires a reference session_id.")
+            train_labels = train_labels[self.session_id]
+            test_labels = test_labels[self.session_id]
+
+        def decode_pair(train, test):
+            return self._decode(train, train_labels, test, test_labels,
+                                self.dataset_label)
+
         if output_only:
-            num_layers = 0
-            transform_kwargs.update({"session_id": self.session_id})
+            train = utils_wrapper.transform(model,
+                                            self.train_data,
+                                            self.train_alignment_labels,
+                                            session_id=self.session_id)
+            test = utils_wrapper.transform(model,
+                                           self.test_data,
+                                           self.test_alignment_labels,
+                                           session_id=self.session_id)
+            if unified and (len(train) != len(train_labels)
+                            or len(test) != len(test_labels)):
+                raise ValueError(
+                    "Unified decoding requires one target row per embedding row. "
+                    "Use a sample-preserving encoder and padded inference.")
+            return {0: decode_pair(train, test)}
 
-            train_embedding = utils_wrapper.transform(
-                model=model,
-                data=self.train_data,
-                label=self.train_label,
-                **transform_kwargs,
-            )
-
-            test_embedding = utils_wrapper.transform(
-                model=model,
-                data=self.test_data,
-                label=self.test_label,
-                **transform_kwargs,
-            )
-        else:
-            activations_train = get_activations_model(
-                model=model,
-                data=self.train_data,
-                labels=self.train_label,
-                activations_keys_prefix=model.solver_.__class__.__name__
-                if hasattr(model, 'solver_') else model.__class__.__name__,
-                session_id=self.session_id,
-                layer_type=self.layer_type,
-            )
-
-            activations_test = get_activations_model(
-                model=model,
-                data=self.test_data,
-                labels=self.test_label,
-                activations_keys_prefix=model.solver_.__class__.__name__
-                if hasattr(model, 'solver_') else model.__class__.__name__,
-                session_id=self.session_id,
-                layer_type=self.layer_type,
-            )
-            num_layers = len(activations_train)
-            keys = list(activations_train.keys())
-
-        # Get the decoding labels
-        if isinstance(model, cebra.solver.UnifiedSolver):
-            train_decoding_labels = self.train_label[self.session_id]
-            test_decoding_labels = self.test_label[self.session_id]
-        else:
-            train_decoding_labels = self.train_label
-            test_decoding_labels = self.test_label
-            
-        results = {}
-        for i in range(num_layers + 1):
-
-            #NOTE(eloise): if output_only is True, then it will only do this iteration
-            # of the for loop and for train_data it will take in the embeddings.
-            #NOTE(celia): for now we skip the first layer if the model is a UnifiedSolver
-            if output_only:
-                results.update({
-                    i:
-                    self._decode(
-                        train_embedding,
-                        train_decoding_labels,
-                        test_embedding,
-                        test_decoding_labels,
-                        self.dataset_label,
-                    )
-                })
-
-            else:
-                if i == 0:  
-                    if isinstance(model,cebra.solver.UnifiedSolver):
-                        continue
-                    results.update({
-                        i:
-                        self._decode(
-                            self.train_data,
-                            train_decoding_labels,
-                            self.test_data,
-                            test_decoding_labels,
-                            self.dataset_label,
-                        )
-                    })
-                else:
-                    results.update({
-                        i:
-                        self._decode(
-                            activations_train[keys[i - 1]],
-                            train_decoding_labels,
-                            activations_test[keys[i - 1]],
-                            test_decoding_labels,
-                            self.dataset_label,
-                        )
-                    })
-
+        train = get_activations_model(model,
+                                      self.train_data,
+                                      labels=self.train_alignment_labels,
+                                      session_id=self.session_id,
+                                      layer_type=self.layer_type)
+        test = get_activations_model(model,
+                                     self.test_data,
+                                     labels=self.test_alignment_labels,
+                                     session_id=self.session_id,
+                                     layer_type=self.layer_type)
+        results = {} if unified else {
+            0: decode_pair(self.train_data, self.test_data)
+        }
+        for index, (key, layer) in enumerate(train.items(), start=1):
+            results[index] = (decode_pair(layer.T, test[key].T)
+                              if unified else decode_pair(layer, test[key]))
         return results
 
     @property
@@ -416,6 +419,14 @@ class Decoding(_BaseMetric):
         Returns:
             matplotlib.axes.Axes
                 The axes containing the plot. If ax is provided, it will return the same ax with the plot, otherwise it will create a new figure and return the ax.
+
+        Examples
+        --------
+        Plot layer scores from one group of fitted models.
+
+        .. code-block:: python
+
+            decoder.plot({"trained": [layer_scores]}, label=0)
         """
 
         if self.dataset_label is None:
@@ -424,15 +435,15 @@ class Decoding(_BaseMetric):
                     "If dataset_label is not specified, label must be provided to plot ",
                     "the decoding scores for specified label.",
                 )
-                
+
         num_models = len(results_dict)
-        
+
         # pick the first model's results and count its layers
         #first_model_results = next(iter(results_dict.values())).tolist()
         first_model_results = next(iter(results_dict.values()))
         first_run: Dict[int, DecodeResult] = first_model_results[0]
         num_layers = len(first_run)
-        
+
         if num_models == 1 and num_layers == 1:
             # single-model & single-layer
             return utils_plot.plot_decoding(
@@ -442,8 +453,8 @@ class Decoding(_BaseMetric):
                 label,
                 plot_error,
                 ax,
-            )    
-           
+            )
+
         else:
             # multiple layers or multiple models
             return utils_plot.plot_layer_decoding(
