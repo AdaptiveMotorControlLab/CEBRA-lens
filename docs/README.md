@@ -1,20 +1,20 @@
-# CEBRA-Lens jupyter-book
+# Build the book locally
 
-## Usage
+Activate the Python 3.12 environment from the
+[installation guide](docs/installation.md). Run these commands from the
+repository root, where `_config.yml` and `_toc.yml` live.
 
-### Building the book
+```bash
+python -m pip install -e . -r docs/requirements.txt
+jupyter-book build .
+```
 
-If you'd like to develop and/or build the CEBRA-Lens jupyter-book book, you should:
+Open `_build/html/index.html` in your browser. Use
+`xdg-open _build/html/index.html` on Linux or `open _build/html/index.html`
+on macOS. To rebuild from scratch, run `jupyter-book clean .` before building.
+The book renders the saved notebooks without executing their training cells.
 
-1. Clone this repository
-2. Run `pip install -r requirements.txt` (it is recommended you do this within a virtual environment)
-3. (Optional) Edit the books source files located in the `docs/` directory
-4. Run `jupyter-book clean docs/` to remove any existing builds
-5. Run `jupyter-book build docs/`
-
-A fully-rendered HTML version of the book will be built in `docs/_build/html/`.
-
-### Hosting the book
+## Hosting the book
 
 Please see the [Jupyter Book documentation](https://jupyterbook.org/publish/web.html) to discover options for deploying a book online using services such as GitHub, GitLab, or Netlify.
 

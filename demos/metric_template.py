@@ -1,3 +1,10 @@
+"""Template for a metric that can reuse captured layer representations.
+
+Capture a fitted model with ``lens.get_representations(model, neural_data)``.
+Pass the selected arrays from ``captured.layers`` to the metric's ``compute``
+method. Use ``captured.align(targets)`` if the metric also needs sample labels.
+"""
+
 import numpy as np
 from cebra_lens.quantification.base import _BaseMetric
 from cebra_lens.utils_plot import *
@@ -41,9 +48,8 @@ class NewMetric(_BaseMetric):
         return NewMetric_for_layer
 
     def compute(
-        self,
-        data: List[Union[float,
-                         npt.NDArray]]) -> List[Union[float, npt.NDArray]]:
+        self, data: List[Union[float, npt.NDArray]]
+    ) -> List[Union[float, npt.NDArray]]:
         """
         Applies NewMetric to data
 

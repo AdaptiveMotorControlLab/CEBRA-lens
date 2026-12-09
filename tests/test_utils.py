@@ -15,7 +15,7 @@ from cebra_lens.quantification.rdm_metric import RDM
 def make_mock_cebra_model(input_dim=10, label_dim=1):
     model = cebra.CEBRA(max_iterations=1, device="cpu")
     model.fit(torch.rand((5, input_dim)), torch.rand((5, label_dim)))
-    #model.pad_before_transform = False
+    # model.pad_before_transform = False
     return model
 
 
@@ -39,11 +39,10 @@ def test_compute_metric_with_decoding():
         train_label=np.random.rand(300, 1),
         test_data=torch.rand((100, 100)),
         test_label=np.random.rand(100, 1),
-        dataset_label=None,
     )
-    result = compute_metric(model_data=dummy_model,
-                            metric_class=dec_metric,
-                            output_only=False)
+    result = compute_metric(
+        model_data=dummy_model, metric_class=dec_metric, output_only=False
+    )
 
 
 def test_plot_metric_single_model(monkeypatch):
@@ -54,7 +53,5 @@ def test_plot_metric_single_model(monkeypatch):
             assert isinstance(data_dict, dict)
             return "plotted"
 
-    result = plot_metric({"data": np.array([1, 2, 3])},
-                         DummyRDM(),
-                         group_name="test")
+    result = plot_metric({"data": np.array([1, 2, 3])}, DummyRDM(), group_name="test")
     assert result == "plotted"

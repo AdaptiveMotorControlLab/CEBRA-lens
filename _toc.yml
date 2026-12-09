@@ -6,13 +6,14 @@ parts:
 - caption: Documentation
   chapters:
   - file: docs/docs/installation
+  - file: docs/docs/usage
   - file: docs/docs/repo_org
 
 - caption: Examples
   chapters:
   - file: demos/UsageDemoGENERAL.ipynb
   - file: demos/UsageDemoVISUAL.ipynb
-  - file: docs/docs/examples/ModelGenerator.ipynb
+  - file: docs/docs/examples/metric_template
 
 - caption: API Reference
   chapters:

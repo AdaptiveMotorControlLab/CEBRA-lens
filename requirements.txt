@@ -1,4 +1,4 @@
-cebra
+cebra>=0.7.0
 joblib
 # Platform-specific numpy constraints
 numpy<2.0; platform_system=="Windows"
@@ -8,7 +8,6 @@ literate-dataclasses
 scikit-learn
 scipy
 torch>=2.4.0
-tqdm
 matplotlib<3.11
 matplotlib-inline 
 requests
@@ -24,7 +23,7 @@ nbformat
 pylint
 toml
 yapf
-black
+black==25.11.0
 isort
 coverage
 pytest
