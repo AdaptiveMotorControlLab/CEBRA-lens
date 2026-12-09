@@ -12,7 +12,7 @@ def get_datasets(
     session_id: int = None,
 ):
     """Returns datasets for the hippocampus single session decoding task.
-    
+
     Args:
         rats:  List of names of the different sessions
 
@@ -28,8 +28,7 @@ def get_datasets(
 
     for i in rats:
         data = cebra.datasets.init(f"rat-hippocampus-single-{i}")
-        neural_train, neural_valid, train_label, label_valid = split_data_HPC(
-            data)
+        neural_train, neural_valid, train_label, label_valid = split_data_HPC(data)
         train_datas.append(neural_train)
         valid_datas.append(neural_valid)
         continuous_labels_train.append(train_label)
@@ -51,7 +50,7 @@ def decoding_pos_dir(
     test_label: npt.NDArray,
 ):
     """Decodes position and direction from embeddings using K-Nearest Neighbors (KNN) and evaluates the performance.
-    
+
     Args:
         embedding_train : npt.NDArray
         embedding_test : npt.NDArray
@@ -59,7 +58,7 @@ def decoding_pos_dir(
             Training labels, where the first column represents position and the second column represents direction.
         test_label : npt.NDArray
             Testing labels, where the first column represents position and the second column represents direction.
-    
+
     Returns:
         test_score : float
             R^2 score for the combined position and direction predictions.
@@ -82,19 +81,18 @@ def decoding_pos_dir(
 
     test_score = sklearn.metrics.r2_score(test_label[:, :2], prediction)
     pos_test_err = np.median(abs(prediction[:, 0] - test_label[:, 0]))
-    pos_test_score = sklearn.metrics.r2_score(test_label[:, 0], prediction[:,
-                                                                           0])
+    pos_test_score = sklearn.metrics.r2_score(test_label[:, 0], prediction[:, 0])
 
     return test_score, pos_test_err, pos_test_score
 
 
 def split_data_HPC(data: object, test_ratio: float = 0.2):
     """Splits the given data into training and testing sets based on the specified test ratio.
-    
+
     Args:
         data (object): The data object containing 'neural' and 'continuous_index' attributes.
         test_ratio (float): The ratio of the data to be used for testing. Should be a value between 0 and 1.
-    
+
     Returns:
         tuple: A tuple containing four elements:
             - neural_train (numpy.ndarray): The training set for neural data.

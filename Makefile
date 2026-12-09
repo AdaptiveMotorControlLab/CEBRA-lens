@@ -42,12 +42,9 @@ serve_docs:
 serve_page:
 	python -m http.server 8080 --bind 127.0.0.1 -d docs/_build/html
 
-# Format code in the main package and docs
+# Format Python source files
 format:
-	yapf -i -p -r cebra_lens
-	yapf -i -p -r tests
-	isort cebra_lens/
-	isort tests/
+	python -m black .
 
 codespell:
 	codespell cebra_lens/ tests/ docs/docs/*.md -L "nce, nd"

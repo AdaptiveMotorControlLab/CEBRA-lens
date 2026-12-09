@@ -37,9 +37,7 @@ class CKA(_BaseMetric):
                 )
         self.comparisons = comparisons
 
-    def center_gram(self,
-                    gram: npt.NDArray,
-                    unbiased: bool = False) -> npt.NDArray:
+    def center_gram(self, gram: npt.NDArray, unbiased: bool = False) -> npt.NDArray:
         """Center a symmetric Gram matrix.
 
         This is equvialent to centering the (possibly infinite-dimensional) features
@@ -90,10 +88,9 @@ class CKA(_BaseMetric):
 
         return gram
 
-    def cka(self,
-            gram_x: npt.NDArray,
-            gram_y: npt.NDArray,
-            debiased: bool = False) -> np.float64:
+    def cka(
+        self, gram_x: npt.NDArray, gram_y: npt.NDArray, debiased: bool = False
+    ) -> np.float64:
         """Compute CKA.
 
         Args:
@@ -175,13 +172,16 @@ class CKA(_BaseMetric):
         if x.ndim != 2 or y.ndim != 2:
             raise ValueError("CKA expects two (samples, features) arrays.")
         if len(x) != len(y) or len(x) < 2:
-            raise ValueError("CKA requires at least two matched samples in both arrays.")
+            raise ValueError(
+                "CKA requires at least two matched samples in both arrays."
+            )
         if not np.any(np.ptp(x, axis=0)) or not np.any(np.ptp(y, axis=0)):
             return np.float64(np.nan)
         return self.cka(self.gram_linear(x), self.gram_linear(y))
 
-    def _compute_cka(self, embeddings_1: List[npt.NDArray],
-                     embeddings_2: List[npt.NDArray]) -> npt.NDArray:
+    def _compute_cka(
+        self, embeddings_1: List[npt.NDArray], embeddings_2: List[npt.NDArray]
+    ) -> npt.NDArray:
         """
         Compute the Centered Kernel Alignment (CKA) between two sets of embeddings for each layer.
 
@@ -233,15 +233,14 @@ class CKA(_BaseMetric):
             if flag:
                 # the situation when there multiple models inside model labels and the same number of
                 # models inside each label
-                cka_matrix[j, :] = self._compute_cka(embeddings_1[j],
-                                                     embeddings_2[j])
+                cka_matrix[j, :] = self._compute_cka(embeddings_1[j], embeddings_2[j])
             else:
-                cka_matrix[j, :] = self._compute_cka(embeddings_1[j],
-                                                     embeddings_2)
+                cka_matrix[j, :] = self._compute_cka(embeddings_1[j], embeddings_2)
         return cka_matrix
 
-    def compute(self, activations: Dict[str, npt.NDArray],
-                comparison: Tuple[str, str]) -> npt.NDArray:
+    def compute(
+        self, activations: Dict[str, npt.NDArray], comparison: Tuple[str, str]
+    ) -> npt.NDArray:
         """Compute multi-layer Centered Kernel Alignment (CKA) between different sets of activations.
 
         This function calculates the CKA score between activations from different models and layers,
@@ -249,7 +248,7 @@ class CKA(_BaseMetric):
 
         Args:
             activations : Dict[str, npt.NDArray]
-                A dictionary where keys are strings which represent the model label and values are 2d lists 
+                A dictionary where keys are strings which represent the model label and values are 2d lists
                 with the corresponding activations per layer.
             comparison : Tuple[str, str]
                 A tuple containing the model labels to compare.
@@ -289,22 +288,19 @@ class CKA(_BaseMetric):
                 embeddings_1 = activations_2
                 embeddings_2 = activations_1[0]
 
-            self.cka_matrix = self._compute_per_layer(embeddings_1,
-                                                      embeddings_2)
+            self.cka_matrix = self._compute_per_layer(embeddings_1, embeddings_2)
 
         # example when compare intra model single_TR v single_TR, only compare to the first instantiation
         elif self.comparisonX == self.comparisonY:
             embeddings_1 = activations_1
             embeddings_2 = activations_2[0]
-            self.cka_matrix = self._compute_per_layer(embeddings_1,
-                                                      embeddings_2)
+            self.cka_matrix = self._compute_per_layer(embeddings_1, embeddings_2)
 
         else:
             # when the model labels have the same number of models, but are different labels
             embeddings_1 = activations_1
             embeddings_2 = activations_2
-            self.cka_matrix = self._compute_per_layer(embeddings_1,
-                                                      embeddings_2, True)
+            self.cka_matrix = self._compute_per_layer(embeddings_1, embeddings_2, True)
 
         return self.cka_matrix
 
@@ -313,14 +309,14 @@ class CKA(_BaseMetric):
         return "cka"
 
     def plot(
-            self,
-            cka_matrices: Dict[str, npt.NDArray],
-            annot: bool,
-            show_cbar: bool = True,
-            cbar_label: str = "CKA score",
-            color_map: str = "magma",
-            figsize: tuple = (15, 5),
-            ax: Optional[matplotlib.axes.Axes] = None,
+        self,
+        cka_matrices: Dict[str, npt.NDArray],
+        annot: bool,
+        show_cbar: bool = True,
+        cbar_label: str = "CKA score",
+        color_map: str = "magma",
+        figsize: tuple = (15, 5),
+        ax: Optional[matplotlib.axes.Axes] = None,
     ):
         """Plot the CKA matrices as heatmaps.
 
@@ -339,7 +335,7 @@ class CKA(_BaseMetric):
                 Size of the figure for the heatmap.
             ax : Optional[matplotlib.axes.Axes]
                 If provided, the heatmap will be plotted on this axes. If None, a new figure and axes will be created.
-        
+
         Returns:
             matplotlib.axes.Axes
                 The axes on which the heatmap is plotted.

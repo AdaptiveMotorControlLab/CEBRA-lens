@@ -16,22 +16,23 @@ def _make_sessions(lengths, seed):
 
 
 def _fit_solver(architecture, regularized, data, labels):
-    model = cebra.models.init(architecture,
-                              num_neurons=8,
-                              num_units=12,
-                              num_output=4)
-    dataset_type = (cebra.data.UnifiedxCEBRADataset
-                    if regularized else cebra.data.UnifiedDataset)
-    dataset = dataset_type(*[
-        cebra.data.TensorDataset(neural, continuous=label)
-        for neural, label in zip(data, labels)
-    ])
+    model = cebra.models.init(architecture, num_neurons=8, num_units=12, num_output=4)
+    dataset_type = (
+        cebra.data.UnifiedxCEBRADataset if regularized else cebra.data.UnifiedDataset
+    )
+    dataset = dataset_type(
+        *[
+            cebra.data.TensorDataset(neural, continuous=label)
+            for neural, label in zip(data, labels)
+        ]
+    )
     dataset.configure_for(model)
     optimizer = torch.optim.Adam(model.parameters())
     loader_kwargs = dict(num_steps=2, batch_size=12, time_offset=2)
     if regularized:
         loader = cebra.data.UnifiedContrastiveMultiObjectiveLoader(
-            dataset, **loader_kwargs)
+            dataset, **loader_kwargs
+        )
         config = cebra.solver.MultiObjectiveConfig(loader)
         config.set_slice(0, 4)
         config.set_loss("FixedCosineInfoNCE", temperature=1.0)
@@ -54,7 +55,8 @@ def _fit_solver(architecture, regularized, data, labels):
             step_to_switch_off_reg=2,
             start_weight=0.01,
             end_weight=0.01,
-            stay_constant_after_switch_off=True)
+            stay_constant_after_switch_off=True,
+        )
         solver.fit(loader, scheduler_regularizer=scheduler)
     else:
         loader = cebra.data.UnifiedLoader(dataset, **loader_kwargs)

@@ -28,8 +28,9 @@ class Tsne(_BaseMetric):
         self.num_samples = num_samples
         self._check_num_samples()
 
-    def _compute_per_layer(self, layer_activation: npt.NDArray,
-                           samples_first: bool = False) -> npt.NDArray:
+    def _compute_per_layer(
+        self, layer_activation: npt.NDArray, samples_first: bool = False
+    ) -> npt.NDArray:
         """Applies t-SNE (t-Distributed Stochastic Neighbor Embedding) to the given layer activation data.
 
         Args:
@@ -46,14 +47,14 @@ class Tsne(_BaseMetric):
             layer_activation = layer_activation.T
 
         tsne = TSNE(n_components=3)
-        tsne_embedding = tsne.fit_transform(layer_activation[:self.num_samples])
+        tsne_embedding = tsne.fit_transform(layer_activation[: self.num_samples])
         return tsne_embedding
 
     def compute(
         self, activations: Union[Representations, List[Union[float, npt.NDArray]]]
     ) -> List[Union[float, npt.NDArray]]:
         """Applies t-SNE (t-Distributed Stochastic Neighbor Embedding) to the given activations data per layer.
-        
+
         This function projects each layer's activations to three dimensions.
 
         Args:
@@ -76,11 +77,12 @@ class Tsne(_BaseMetric):
             projected = metric.compute(captured.select_layers("embedding"))
         """
         if isinstance(activations, Representations):
-            return super().iterate_over_layers(list(activations.layers.values()),
-                                               self._compute_per_layer,
-                                               samples_first=True)
-        return super().iterate_over_layers(activations,
-                                           self._compute_per_layer)
+            return super().iterate_over_layers(
+                list(activations.layers.values()),
+                self._compute_per_layer,
+                samples_first=True,
+            )
+        return super().iterate_over_layers(activations, self._compute_per_layer)
 
     def _check_num_samples(self):
         """Checks if the number of samples is less than 200. If so, it sets the number of samples to 200 and prints a warning message."""

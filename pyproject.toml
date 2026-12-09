@@ -38,7 +38,7 @@ dependencies = [
     "pylint",
     "toml",
     "yapf",
-    "black",
+    "black==25.11.0",
     "isort",
     "coverage",
     "pytest",
@@ -51,7 +51,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest",
-    "black",
+    "black==25.11.0",
     "yapf",
     "isort",
     "pylint"
@@ -60,3 +60,7 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["."]
 exclude = ["tests*"]
+
+[tool.black]
+required-version = "25.11.0"
+include = '\.pyi?$'

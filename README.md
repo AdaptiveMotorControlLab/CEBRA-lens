@@ -135,12 +135,8 @@ split. [Demo data and setup](docs/docs/repo_org.md) · [Pretrained models on Zen
 
 2. **Make your changes** and ensure they are well-tested and well-documented.
 
-3. **Format your code** using `isort` and `yapf`:
+3. **Format your Python code** with the same Black version used in CI.
    ```bash
-   isort .
-   yapf -i -p -r cebra_lens
-   yapf -i -p -r tests
+   make format
    ```
-
-   Or run `make format`.
 4. **Open a Pull Request** to the `main` branch with a clear description of your changes.

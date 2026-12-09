@@ -45,8 +45,8 @@ class RDM(_BaseMetric):
         self.dataset_label = dataset_label
         # check that label is 1D if dataset_label is not HPC/visual
         if isinstance(self.label, np.ndarray) and self.dataset_label not in [
-                "HPC",
-                "visual",
+            "HPC",
+            "visual",
         ]:
             if len(label.shape) > 1:
                 raise ValueError("The label must be a 1D array.")
@@ -118,7 +118,9 @@ class RDM(_BaseMetric):
             if self.discrete:
                 # just detect the unique values and find the indices of the bins (each bin is a unique value)
                 # dataset_label is None and discrete is True
-                idxs = discrete_binning(labels=self.label, )
+                idxs = discrete_binning(
+                    labels=self.label,
+                )
             else:
                 # dataset_label is HPC or visual/ discrete is False (dataset_label is None)
                 idxs, num_bins = continuous_binning(
@@ -162,9 +164,8 @@ class RDM(_BaseMetric):
         return oracle_rdm
 
     def _compute_per_layer(
-            self,
-            layer_activation: npt.NDArray,
-            bool_oracle: bool = False) -> Tuple[npt.NDArray, float]:
+        self, layer_activation: npt.NDArray, bool_oracle: bool = False
+    ) -> Tuple[npt.NDArray, float]:
         """Computes the RDM for a given layer's activation.
 
         Args:
@@ -181,8 +182,7 @@ class RDM(_BaseMetric):
         if layer_activation.shape[0] != len(self.label):
             raise ValueError("RDM requires one label per activation sample.")
 
-        rdm = pdist(layer_activation[self.idxs.flatten(), :],
-                    metric=self.metric)
+        rdm = pdist(layer_activation[self.idxs.flatten(), :], metric=self.metric)
         if bool_oracle:
             oracle_rdm = self._create_oracle_rdm()
             comparison = 1 - correlation(oracle_rdm, rdm)
@@ -219,13 +219,13 @@ class RDM(_BaseMetric):
             matrix, oracle_score = metric.compute(captured.layers["embedding"])[0]
         """
         if isinstance(
-                activations, (np.ndarray, torch.Tensor)
+            activations, (np.ndarray, torch.Tensor)
         ):  # if only one activation is passed instead of a list of arrays
             activations = [activations]
 
-        return super().iterate_over_layers(activations,
-                                           self._compute_per_layer,
-                                           bool_oracle=bool_oracle)
+        return super().iterate_over_layers(
+            activations, self._compute_per_layer, bool_oracle=bool_oracle
+        )
 
     @property
     def __name__(self):
@@ -253,7 +253,7 @@ class RDM(_BaseMetric):
                 The size of the figure for the plot. Default is None, which uses the default size.
             ax : Optional[matplotlib.axes.Axes], optional
                 The axes on which to plot the RDMs. If None, a new figure and axes will be created. Default is None.
-        
+
         Returns:
             matplotlib.figure.Figure
                 The figure containing the plotted RDMs.

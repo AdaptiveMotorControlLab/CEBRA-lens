@@ -9,7 +9,8 @@ import torch
 
 import cebra_lens
 from cebra_lens import utils_wrapper
-    
+
+
 class DummyKNNDecoder(BaseEstimator):
     def __init__(self, n_neighbors=5, metric="cosine"):
         self.n_neighbors = n_neighbors
@@ -42,13 +43,12 @@ def test_decoding_function(embeddings_labels):
 
     with patch("cebra.KNNDecoder", return_value=DummyKNNDecoder()):
         # decoding() now returns a DecodeResult namedtuple:
-        dr = decoding(
-            emb_train, emb_test, train_label, test_label)
+        dr = decoding(emb_train, emb_test, train_label, test_label)
         # unpack fields rather than expecting three separate return values
-        score   = dr.overall_score
+        score = dr.overall_score
         medians = dr.per_label_error
-        r2s     = dr.per_label_score
-        
+        r2s = dr.per_label_score
+
         assert isinstance(score, float)
         assert len(medians) == train_label.shape[1]
         assert len(r2s) == train_label.shape[1]
@@ -89,13 +89,11 @@ def test_decoding_class_output_only_false(mock_get_act):
     assert len(results) == 2  # only 2 Conv1d layer in the mock model
 
     decoding_class.layer_type = None
-    with pytest.raises(NotImplementedError,
-                       match="Padding handling not implemented*"):
+    with pytest.raises(NotImplementedError, match="Padding handling not implemented*"):
         decoding_class.compute(model, output_only=False)
 
     decoding_class.layer_type = torch.nn.Linear
-    with pytest.raises(NotImplementedError,
-                       match="Padding handling not implemented*"):
+    with pytest.raises(NotImplementedError, match="Padding handling not implemented*"):
         decoding_class.compute(model, output_only=False)
 
 
@@ -127,33 +125,31 @@ def test_decoder_plot(mock_layer_plot, mock_decoding_plot):
 
     # multiple models → plot_layer_decoding
     dummy_result = {
-        "modelA": [{
-            0: DecodeResult(0.9, [0.1], [0.8], ["regression"])
-        }],
-        "modelB": [{
-            0: DecodeResult(0.85, [0.15], [0.75], ["regression"])
-        }],
+        "modelA": [{0: DecodeResult(0.9, [0.1], [0.8], ["regression"])}],
+        "modelB": [{0: DecodeResult(0.85, [0.15], [0.75], ["regression"])}],
     }
     dec.plot(dummy_result, label=0)
     assert mock_layer_plot.called
 
 
 def test_transform_with_binary_alignment_and_decoding_targets(
-        make_sessions, fit_session_solver):
+    make_sessions, fit_session_solver
+):
     data, labels = make_sessions((50, 55), seed=4)
     solver = fit_session_solver("offset1-model", False, data, labels)
     binary = [(label[:, 0] > 0.5).long() for label in labels]
     alignment = [
-        torch.nn.functional.one_hot(label, num_classes=2).float()
-        for label in binary
+        torch.nn.functional.one_hot(label, num_classes=2).float() for label in binary
     ]
     output = utils_wrapper.transform(solver, data, alignment, session_id=1)
     assert output.shape == (55, 4)
-    result = Decoding(data,
-                           binary,
-                           data,
-                           binary,
-                           session_id=1,
-                           train_alignment_labels=alignment,
-                           test_alignment_labels=alignment).compute(solver)[0]
+    result = Decoding(
+        data,
+        binary,
+        data,
+        binary,
+        session_id=1,
+        train_alignment_labels=alignment,
+        test_alignment_labels=alignment,
+    ).compute(solver)[0]
     assert result.label_types == ["classification"]

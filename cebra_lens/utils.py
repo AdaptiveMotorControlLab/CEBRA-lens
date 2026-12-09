@@ -18,8 +18,7 @@ from .utils_hpc import get_datasets as get_datasets_hpc
 
 
 def get_data(
-    dataset_label: str = None,
-    session_id: int = None
+    dataset_label: str = None, session_id: int = None
 ) -> list[npt.NDArray, npt.NDArray, npt.NDArray, npt.NDArray]:
     """Returns datasets based on the specified dataset label. If you are using a non standard dataset, you can add a new data loading function add it here.
 
@@ -60,7 +59,8 @@ def _metric_input(run, metric_class):
     if isinstance(metric_class, Decoding):
         raise TypeError(
             "Grouped Decoding expects fitted models. Use decoding() with "
-            "selected layers and aligned targets from train and test captures.")
+            "selected layers and aligned targets from train and test captures."
+        )
     if isinstance(metric_class, RDM):
         return list(run.layers.values())
     return [layer.T for layer in run.layers.values()]
@@ -123,14 +123,18 @@ def compute_metric(
         }
         for comparison in tqdm(metric_class.comparisons):
             captures = [
-                run for name in comparison for run in groups[name]
+                run
+                for name in comparison
+                for run in groups[name]
                 if isinstance(run, Representations)
             ]
             if captures and any(
                 not np.array_equal(run.sample_indices, captures[0].sample_indices)
                 for run in captures[1:]
             ):
-                raise ValueError("Grouped CKA requires captures with matching sample indices.")
+                raise ValueError(
+                    "Grouped CKA requires captures with matching sample indices."
+                )
             cka_matrix = metric_class.compute(activations, comparison)
             result_dict[f"{comparison[0]}_v_{comparison[1]}"] = cka_matrix
 
@@ -230,8 +234,8 @@ def model_loader(
     for file in models_folder_path.iterdir():
         if str(file).endswith((".pt", ".pth")):
             loaded_model = cebra.CEBRA.load(
-                file, backend=backend,
-                map_location=torch.device(device)).to(device)
+                file, backend=backend, map_location=torch.device(device)
+            ).to(device)
             key = groups.get(file.stem, file.stem)
             models.setdefault(key, []).append(loaded_model)
             print(f"Model {file.stem} loaded successfully.")

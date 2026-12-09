@@ -7,8 +7,7 @@ import numpy.typing as npt
 import torch
 import torch as pt
 import torch.nn as nn
-from sklearn.metrics import (accuracy_score, make_scorer, mean_absolute_error,
-                             r2_score)
+from sklearn.metrics import accuracy_score, make_scorer, mean_absolute_error, r2_score
 from sklearn.model_selection import GridSearchCV
 from sklearn.utils.multiclass import type_of_target
 
@@ -19,14 +18,16 @@ from ..utils_allen import decoding_frames
 from ..utils_hpc import decoding_pos_dir
 from .base import _BaseMetric
 
-#NOTE(eloise): resampling, subsampling and supervised model architecture is still not supported
+# NOTE(eloise): resampling, subsampling and supervised model architecture is still not supported
 #              checked via '''supported_model_architectures()''' function.
+
 
 class DecodeResult(NamedTuple):
     overall_score: float
     per_label_error: List[float]
     per_label_score: List[float]
-    label_types: List[str] # for each label either regression or classification
+    label_types: List[str]  # for each label either regression or classification
+
 
 def decoding(
     embedding_train: pt.tensor,
@@ -85,29 +86,28 @@ def decoding(
     #  - "binary"/"multiclass"    → 1D int array (classification)
     # Since we immediately split into 1D columns, we only ever see "continuous" vs classification types
 
-    raw_types  = [type_of_target(train_label[:, i]) for i in range(num_labels)]
+    raw_types = [type_of_target(train_label[:, i]) for i in range(num_labels)]
     label_types = [
-        "regression"     if t == "continuous" else
-        "classification" # covers "binary"/"multiclass"/etc.
+        (
+            "regression" if t == "continuous" else "classification"
+        )  # covers "binary"/"multiclass"/etc.
         for t in raw_types
     ]
-    is_reg      = [mode == "regression" for mode in label_types]
+    is_reg = [mode == "regression" for mode in label_types]
 
     # for each label find another K
-    candidates = np.arange(1, 11)**2
-    param_grid = {
-        "n_neighbors": candidates[candidates <= len(train_label) // 2]
-    }
+    candidates = np.arange(1, 11) ** 2
+    param_grid = {"n_neighbors": candidates[candidates <= len(train_label) // 2]}
 
     predictions, test_labels_err, test_labels_score = [], [], []
     for i in range(num_labels):
         train_label_i = train_label[:, i]
-        test_label_i  = test_label[:, i]
+        test_label_i = test_label[:, i]
 
         if not is_reg[i]:
             # Cast discrete (binary/multiclass) labels to int64 so KNNDecoder runs classification
             train_label_i = train_label_i.astype(np.int64)
-            test_label_i  = test_label_i.astype(np.int64)
+            test_label_i = test_label_i.astype(np.int64)
 
         # Choose scorer based on regression vs. classification
         scorer = make_scorer(r2_score) if is_reg[i] else make_scorer(accuracy_score)
@@ -152,8 +152,7 @@ def decoding(
 
 
 def _as_numpy(value):
-    return value.detach().cpu().numpy() if torch.is_tensor(
-        value) else np.asarray(value)
+    return value.detach().cpu().numpy() if torch.is_tensor(value) else np.asarray(value)
 
 
 class Decoding(_BaseMetric):
@@ -202,10 +201,12 @@ class Decoding(_BaseMetric):
         self.session_id = session_id
         self.dataset_label = dataset_label
         self.layer_type = layer_type
-        self.train_alignment_labels = (train_label if train_alignment_labels
-                                       is None else train_alignment_labels)
-        self.test_alignment_labels = (test_label if test_alignment_labels
-                                      is None else test_alignment_labels)
+        self.train_alignment_labels = (
+            train_label if train_alignment_labels is None else train_alignment_labels
+        )
+        self.test_alignment_labels = (
+            test_label if test_alignment_labels is None else test_alignment_labels
+        )
 
     def output_information(self):
         """Print the settings of an existing decoding analysis.
@@ -216,8 +217,7 @@ class Decoding(_BaseMetric):
 
             decoder.output_information()
         """
-        print(
-            "The decoding analysis initialized with the following parameters:")
+        print("The decoding analysis initialized with the following parameters:")
         print(f"Session ID: {self.session_id}")
         print(f"Dataset label: {self.dataset_label}")
         print(f"Layer type: {self.layer_type}")
@@ -233,7 +233,8 @@ class Decoding(_BaseMetric):
         print(
             "If you want to change the parameters, please re-initialize the class with the new parameters ",
             "or if you want to change the output_only parameter, call the compute_metric function with the ",
-            "output_only parameter set to True or False.")
+            "output_only parameter set to True or False.",
+        )
 
     def _decode(
         self,
@@ -244,8 +245,8 @@ class Decoding(_BaseMetric):
         dataset_label: str = None,
     ) -> Union[DecodeResult, np.ndarray]:
         """Decode a model by choosing the appropriate function base on the dataset.
-        
-        Args: 
+
+        Args:
             embedding_train : npt.NDArray
                 The part of the output embedding to use as training for the decoding.
             train_label : npt.NDArray
@@ -265,16 +266,14 @@ class Decoding(_BaseMetric):
         train_label, test_label = _as_numpy(train_label), _as_numpy(test_label)
         embedding_train = _as_numpy(embedding_train)
         embedding_test = _as_numpy(embedding_test)
-        if embedding_train.shape[0] != len(
-                train_label) == embedding_train.shape[1]:
+        if embedding_train.shape[0] != len(train_label) == embedding_train.shape[1]:
             embedding_train = embedding_train.T
-        if embedding_test.shape[0] != len(
-                test_label) == embedding_test.shape[1]:
+        if embedding_test.shape[0] != len(test_label) == embedding_test.shape[1]:
             embedding_test = embedding_test.T
-        if len(embedding_train) != len(train_label) or len(
-                embedding_test) != len(test_label):
-            raise ValueError(
-                "Decoding requires one target row per embedding row.")
+        if len(embedding_train) != len(train_label) or len(embedding_test) != len(
+            test_label
+        ):
+            raise ValueError("Decoding requires one target row per embedding row.")
 
         if dataset_label == "visual":
             results = decoding_frames(
@@ -329,47 +328,58 @@ class Decoding(_BaseMetric):
         train_labels, test_labels = self.train_label, self.test_label
         if unified:
             if self.session_id is None:
-                raise ValueError(
-                    "Unified decoding requires a reference session_id.")
+                raise ValueError("Unified decoding requires a reference session_id.")
             train_labels = train_labels[self.session_id]
             test_labels = test_labels[self.session_id]
 
         def decode_pair(train, test):
-            return self._decode(train, train_labels, test, test_labels,
-                                self.dataset_label)
+            return self._decode(
+                train, train_labels, test, test_labels, self.dataset_label
+            )
 
         if output_only:
-            train = utils_wrapper.transform(model,
-                                            self.train_data,
-                                            self.train_alignment_labels,
-                                            session_id=self.session_id)
-            test = utils_wrapper.transform(model,
-                                           self.test_data,
-                                           self.test_alignment_labels,
-                                           session_id=self.session_id)
-            if unified and (len(train) != len(train_labels)
-                            or len(test) != len(test_labels)):
+            train = utils_wrapper.transform(
+                model,
+                self.train_data,
+                self.train_alignment_labels,
+                session_id=self.session_id,
+            )
+            test = utils_wrapper.transform(
+                model,
+                self.test_data,
+                self.test_alignment_labels,
+                session_id=self.session_id,
+            )
+            if unified and (
+                len(train) != len(train_labels) or len(test) != len(test_labels)
+            ):
                 raise ValueError(
                     "Unified decoding requires one target row per embedding row. "
-                    "Use a sample-preserving encoder and padded inference.")
+                    "Use a sample-preserving encoder and padded inference."
+                )
             return {0: decode_pair(train, test)}
 
-        train = get_activations_model(model,
-                                      self.train_data,
-                                      labels=self.train_alignment_labels,
-                                      session_id=self.session_id,
-                                      layer_type=self.layer_type)
-        test = get_activations_model(model,
-                                     self.test_data,
-                                     labels=self.test_alignment_labels,
-                                     session_id=self.session_id,
-                                     layer_type=self.layer_type)
-        results = {} if unified else {
-            0: decode_pair(self.train_data, self.test_data)
-        }
+        train = get_activations_model(
+            model,
+            self.train_data,
+            labels=self.train_alignment_labels,
+            session_id=self.session_id,
+            layer_type=self.layer_type,
+        )
+        test = get_activations_model(
+            model,
+            self.test_data,
+            labels=self.test_alignment_labels,
+            session_id=self.session_id,
+            layer_type=self.layer_type,
+        )
+        results = {} if unified else {0: decode_pair(self.train_data, self.test_data)}
         for index, (key, layer) in enumerate(train.items(), start=1):
-            results[index] = (decode_pair(layer.T, test[key].T)
-                              if unified else decode_pair(layer, test[key]))
+            results[index] = (
+                decode_pair(layer.T, test[key].T)
+                if unified
+                else decode_pair(layer, test[key])
+            )
         return results
 
     @property
@@ -439,7 +449,7 @@ class Decoding(_BaseMetric):
         num_models = len(results_dict)
 
         # pick the first model's results and count its layers
-        #first_model_results = next(iter(results_dict.values())).tolist()
+        # first_model_results = next(iter(results_dict.values())).tolist()
         first_model_results = next(iter(results_dict.values()))
         first_run: Dict[int, DecodeResult] = first_model_results[0]
         num_layers = len(first_run)

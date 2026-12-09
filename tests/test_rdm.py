@@ -20,9 +20,9 @@ def dummy_labels():
 @patch("cebra_lens.quantification.rdm_metric.continuous_binning")
 def test_define_indices_continuous(mock_binning, dummy_data, dummy_labels):
     mock_binning.return_value = (np.array([[0, 1], [2, 3]]), 2)
-    rdm = cebra_lens.quantification.rdm_metric.RDM(data=dummy_data,
-                                                   label=dummy_labels,
-                                                   dataset_label="visual")
+    rdm = cebra_lens.quantification.rdm_metric.RDM(
+        data=dummy_data, label=dummy_labels, dataset_label="visual"
+    )
     idxs, bins = rdm._define_indices()
     assert isinstance(idxs, np.ndarray)
     assert bins == 2
@@ -32,9 +32,9 @@ def test_define_indices_continuous(mock_binning, dummy_data, dummy_labels):
 def test_define_indices_discrete(mock_binning, dummy_data):
     labels = torch.tensor([0, 1, 0, 1, 2])
     mock_binning.return_value = np.array([[0, 2], [1, 3]])
-    rdm = cebra_lens.quantification.rdm_metric.RDM(data=dummy_data,
-                                                   label=labels,
-                                                   is_discrete_labels=True)
+    rdm = cebra_lens.quantification.rdm_metric.RDM(
+        data=dummy_data, label=labels, is_discrete_labels=True
+    )
     idxs, bins = rdm._define_indices()
     assert isinstance(idxs, np.ndarray)
     assert bins is None
@@ -43,23 +43,21 @@ def test_define_indices_discrete(mock_binning, dummy_data):
 def test_init_with_label_ind():
     labels = np.array([[1, 2], [3, 4]])
     data = torch.tensor(np.random.rand(2, 5), dtype=torch.float32)
-    rdm = cebra_lens.quantification.rdm_metric.RDM(data=data,
-                                                   label=labels[:, 0],
-                                                   dataset_label=None,
-                                                   is_discrete_labels=True)
+    rdm = cebra_lens.quantification.rdm_metric.RDM(
+        data=data, label=labels[:, 0], dataset_label=None, is_discrete_labels=True
+    )
     assert rdm.label.tolist() == [1, 3]
 
     with pytest.raises(ValueError):
-        cebra_lens.quantification.rdm_metric.RDM(data=data,
-                                                 label=labels,
-                                                 dataset_label=None,
-                                                 is_discrete_labels=True)
+        cebra_lens.quantification.rdm_metric.RDM(
+            data=data, label=labels, dataset_label=None, is_discrete_labels=True
+        )
 
 
 def test_create_oracle_rdm_custom():
     rdm = cebra_lens.quantification.rdm_metric.RDM(
         data=torch.rand((10000, 5)),
-        label=torch.randint(0, 5, (10000, )),
+        label=torch.randint(0, 5, (10000,)),
         dataset_label=None,
         is_discrete_labels=True,
     )
@@ -92,7 +90,7 @@ def test_compute_single_activation_tensor():
 def test_rdm_plot(mock_all, mock_corr):
     dummy_rdm = cebra_lens.quantification.rdm_metric.RDM(
         data=torch.rand((10000, 5)),
-        label=torch.randint(0, 5, (10000, )),
+        label=torch.randint(0, 5, (10000,)),
         is_discrete_labels=False,
     )
     dummy_rdm.plot({"group": [np.random.rand(5, 5)]}, bool_oracle=True)
@@ -122,7 +120,7 @@ def test_define_indices_raises_valueerror_for_invalid_dataset_label():
 def test_compute_per_layer_transposes_if_needed():
     rdm = cebra_lens.quantification.rdm_metric.RDM(
         data=torch.rand((10, 5)),
-        label=torch.randint(0, 5, (10, )),
+        label=torch.randint(0, 5, (10,)),
         is_discrete_labels=True,
     )
     rdm.idxs = np.array([[i] for i in range(10)])

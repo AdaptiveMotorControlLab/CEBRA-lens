@@ -24,7 +24,7 @@ nbformat
 pylint
 toml
 yapf
-black
+black==25.11.0
 isort
 coverage
 pytest

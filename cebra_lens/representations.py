@@ -11,8 +11,7 @@ from .activations import get_activations_model
 
 
 def _array(value):
-    return value.detach().cpu().numpy() if torch.is_tensor(
-        value) else np.asarray(value)
+    return value.detach().cpu().numpy() if torch.is_tensor(value) else np.asarray(value)
 
 
 @dataclass
@@ -109,33 +108,36 @@ def get_representations(
     encoder = utils_wrapper._get_encoder(model, session_id)
     input_count = len(data[session_id]) if unified else len(data)
     if layer_type is None:
-        conv = any(
-            isinstance(module, torch.nn.Conv1d)
-            for module in encoder.modules())
+        conv = any(isinstance(module, torch.nn.Conv1d) for module in encoder.modules())
         layer_type = torch.nn.Conv1d if conv else torch.nn.Linear
 
-    captured = get_activations_model(model,
-                                     data,
-                                     labels=alignment_labels,
-                                     session_id=session_id,
-                                     pad_before_transform=pad_before_transform,
-                                     layer_type=layer_type,
-                                     named_layers=True)
+    captured = get_activations_model(
+        model,
+        data,
+        labels=alignment_labels,
+        session_id=session_id,
+        pad_before_transform=pad_before_transform,
+        layer_type=layer_type,
+        named_layers=True,
+    )
     output_count = captured["embedding"].shape[1]
     start = 0
     if output_count != input_count:
         offset = encoder.get_offset()
         if output_count != input_count - len(offset) + 1:
             raise ValueError(
-                "Embedding rows do not match the encoder's input sample grid.")
+                "Embedding rows do not match the encoder's input sample grid."
+            )
         start = offset.left
     indices = np.arange(start, start + output_count)
 
     layers = {}
     if include_input:
-        raw = model.aligned_inputs(data, alignment_labels,
-                                   session_id) if unified else data
+        raw = (
+            model.aligned_inputs(data, alignment_labels, session_id)
+            if unified
+            else data
+        )
         layers["input"] = _array(raw)[indices]
-    layers.update(
-        (name, activation.T) for name, activation in captured.items())
+    layers.update((name, activation.T) for name, activation in captured.items())
     return Representations(layers, indices, input_count)
