@@ -1,95 +1,149 @@
-"""Shared fixtures for testing CEBRA-Lens with real encoders."""
+"""Shared model doubles for testing the CEBRA-Lens inference boundary."""
 
-from unittest.mock import patch
+from unittest.mock import MagicMock
 
 import cebra
 import pytest
 import torch
+from torch import nn
 
 
-def _initialize_for_inference(model, *args):
-    # Keep CEBRA's normal inference metadata setup without running its optimizer.
-    with patch.object(cebra.solver.Solver, "_get_loader", return_value=()):
-        model.fit(*args)
-    return model
+class _TestEncoder(nn.Module):
+    """Small PyTorch encoder whose layers can be hooked by the Lens tests."""
+
+    def __init__(self, input_dim, output_dim, architecture):
+        super().__init__()
+        self.temporal = architecture == "offset10-model"
+        if self.temporal:
+            self.net = nn.Sequential(
+                nn.Conv1d(input_dim, 6, kernel_size=5),
+                nn.Conv1d(6, output_dim, kernel_size=6),
+            )
+        else:
+            self.net = nn.Sequential(nn.Linear(input_dim, output_dim))
+
+    def get_offset(self):
+        return cebra.data.Offset(5, 5) if self.temporal else cebra.data.Offset(0, 1)
+
+    @torch.no_grad()
+    def embed(self, data, pad_before_transform, batch_size):
+        samples = torch.as_tensor(data, dtype=torch.float32)
+        if not self.temporal:
+            return torch.cat(
+                [self.net(chunk) for chunk in samples.split(batch_size or len(samples))]
+            )
+
+        offset = self.get_offset()
+        context = len(offset) - 1
+        samples = samples.T.unsqueeze(0)
+        if pad_before_transform:
+            samples = nn.functional.pad(
+                samples, (offset.left, offset.right - 1), mode="replicate"
+            )
+        length = samples.shape[-1] - context
+        batch_size = batch_size or length
+        outputs = [
+            self.net(samples[..., start : start + batch_size + context])[0].T
+            for start in range(0, length, batch_size)
+        ]
+        return torch.cat(outputs)
 
 
 @pytest.fixture
 def make_cebra_estimator():
-    """Initialize a CEBRA estimator on synthetic or supplied data."""
+    """Provide the CEBRA estimator interface with a small stand-in encoder."""
 
-    def make(input_dim=10, *, data=None, **kwargs):
-        if data is None:
-            generator = torch.Generator().manual_seed(0)
-            data = torch.rand((5, input_dim), generator=generator)
-        estimator = cebra.CEBRA(device="cpu", max_iterations=1, **kwargs)
-        return _initialize_for_inference(estimator, data, data[:, 0])
+    def make(
+        input_dim=10,
+        *,
+        data=None,
+        model_architecture="offset1-model",
+        batch_size=None,
+        output_dimension=4,
+        pad_before_transform=True,
+    ):
+        encoder = _TestEncoder(
+            input_dim if data is None else data.shape[1],
+            output_dimension,
+            model_architecture,
+        )
+
+        def transform(data, session_id=None):
+            return encoder.embed(data, pad_before_transform, batch_size).numpy()
+
+        estimator = MagicMock(spec=cebra.CEBRA)
+        estimator.pad_before_transform = pad_before_transform
+        estimator.offset_ = encoder.get_offset()
+        estimator.solver_ = MagicMock(spec=cebra.solver.Solver)
+        estimator.solver_._get_model.return_value = encoder
+        estimator.transform = transform
+        return estimator
 
     return make
-
-
-def _make_sessions(lengths, seed):
-    generator = torch.Generator().manual_seed(seed)
-    labels = [torch.linspace(0, 1, length)[:, None] for length in lengths]
-    data = [
-        label + torch.randn(len(label), channels, generator=generator) * 0.1
-        for label, channels in zip(labels, (3, 5))
-    ]
-    return data, labels
-
-
-def _initialize_session_solver(architecture, regularized, data, labels):
-    model = cebra.models.init(architecture, num_neurons=8, num_units=12, num_output=4)
-    dataset_type = (
-        cebra.data.UnifiedxCEBRADataset if regularized else cebra.data.UnifiedDataset
-    )
-    dataset = dataset_type(
-        *[
-            cebra.data.TensorDataset(neural, continuous=label)
-            for neural, label in zip(data, labels)
-        ]
-    )
-    dataset.configure_for(model)
-    optimizer = torch.optim.Adam(model.parameters())
-    loader_kwargs = dict(num_steps=1, batch_size=12, time_offset=2)
-    if regularized:
-        loader = cebra.data.UnifiedContrastiveMultiObjectiveLoader(
-            dataset, **loader_kwargs
-        )
-        config = cebra.solver.MultiObjectiveConfig(loader)
-        config.set_slice(0, 4)
-        config.set_loss("FixedCosineInfoNCE", temperature=1.0)
-        config.set_distribution("unified_time_delta", time_delta=2)
-        config.push()
-        config.finalize()
-        solver = cebra.solver.UnifiedSolverxCEBRA(
-            model=model,
-            criterion=config.criterion,
-            optimizer=optimizer,
-            feature_ranges=config.feature_ranges,
-            renormalize=True,
-            regularizer=cebra.models.jacobian_regularizer.JacobianReg(),
-            use_sam=False,
-            tqdm_on=False,
-        )
-    else:
-        loader = cebra.data.UnifiedLoader(dataset, **loader_kwargs)
-        solver = cebra.solver.UnifiedSolver(
-            model=model,
-            criterion=cebra.models.InfoNCE(),
-            optimizer=optimizer,
-            tqdm_on=False,
-        )
-    return _initialize_for_inference(solver, loader)
 
 
 @pytest.fixture
 def make_sessions():
     """Build synthetic sessions of different lengths and channel counts."""
-    return _make_sessions
+
+    def make(lengths, seed):
+        generator = torch.Generator().manual_seed(seed)
+        labels = [torch.linspace(0, 1, length)[:, None] for length in lengths]
+        data = [
+            label + torch.randn(len(label), channels, generator=generator) * 0.1
+            for label, channels in zip(labels, (3, 5))
+        ]
+        return data, labels
+
+    return make
 
 
 @pytest.fixture
 def initialize_session_solver():
-    """Initialize a session-aligning solver for inference tests."""
-    return _initialize_session_solver
+    """Provide the Unified interface with deterministic stand-in alignment."""
+
+    def make(architecture, regularized, data, _labels):
+        encoder = _TestEncoder(
+            sum(session.shape[1] for session in data), 4, architecture
+        )
+        solver_type = (
+            cebra.solver.UnifiedSolverxCEBRA
+            if regularized
+            else cebra.solver.UnifiedSolver
+        )
+        solver = MagicMock(spec=solver_type)
+        if regularized:
+            model = MagicMock(
+                spec=cebra.models.multiobjective.SubspaceMultiobjectiveModel
+            )
+            model.module = encoder
+            model.modules = encoder.modules
+            model.get_offset = encoder.get_offset
+        else:
+            model = encoder
+        solver.model = model
+        solver._get_model.return_value = model
+
+        def aligned_inputs(inputs, labels, session_id):
+            if len(inputs) != len(labels) or any(
+                len(session) != len(label) for session, label in zip(inputs, labels)
+            ):
+                raise ValueError("Expected one alignment label per session sample.")
+            count = len(inputs[session_id])
+            aligned = [
+                session[torch.linspace(0, len(session) - 1, count).round().long()]
+                for session in inputs
+            ]
+            return torch.cat(aligned, dim=1)
+
+        def transform(
+            inputs, labels, session_id, pad_before_transform=True, batch_size=128
+        ):
+            samples = solver.aligned_inputs(inputs, labels, session_id)
+            return encoder.embed(samples, pad_before_transform, batch_size)
+
+        solver.aligned_inputs.side_effect = aligned_inputs
+        solver.transform = transform
+        return solver
+
+    return make

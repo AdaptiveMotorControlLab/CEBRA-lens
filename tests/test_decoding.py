@@ -206,6 +206,7 @@ def test_transform_with_binary_alignment_and_decoding_targets(
     ]
     output = utils_wrapper.transform(solver, data, alignment, session_id=1)
     assert output.shape == (55, 4)
+    solver.aligned_inputs.reset_mock()
     result = Decoding(
         data,
         binary,
@@ -215,4 +216,10 @@ def test_transform_with_binary_alignment_and_decoding_targets(
         train_alignment_labels=alignment,
         test_alignment_labels=alignment,
     ).compute(solver)[0]
+    assert solver.aligned_inputs.call_count == 2
+    for call in solver.aligned_inputs.call_args_list:
+        inputs, labels, session_id = call.args
+        assert inputs is data
+        assert labels is alignment
+        assert session_id == 1
     assert result.label_types == ["classification"]
