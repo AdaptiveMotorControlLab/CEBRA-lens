@@ -13,7 +13,8 @@ sphinx:
     add_module_names: False
     autosummary_generate: False
     numpydoc_class_members_toctree: False
-    html_static_path: ['docs/docs/images']
+    html_static_path: ['docs/docs/images', 'docs/_static']
+    html_css_files: ['branding.css']
   extra_extensions:
     - numpydoc
     - 'sphinx.ext.autodoc'

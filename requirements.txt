@@ -8,7 +8,6 @@ literate-dataclasses
 scikit-learn
 scipy
 torch>=2.4.0
-tqdm
 matplotlib<3.11
 matplotlib-inline 
 requests

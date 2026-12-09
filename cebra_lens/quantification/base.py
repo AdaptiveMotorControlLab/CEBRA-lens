@@ -6,7 +6,6 @@ from typing import Dict, List, Union
 
 import numpy as np
 import numpy.typing as npt
-from tqdm import tqdm
 
 
 class _BaseMetric:

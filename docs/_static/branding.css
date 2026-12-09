@@ -1,0 +1,8 @@
+.navbar-brand .logo__image {
+    clip-path: circle(49.75%);
+}
+
+html[data-theme="dark"] .bd-content img[src$="/cebra-lens.png"] {
+    background-color: transparent;
+    filter: none;
+}

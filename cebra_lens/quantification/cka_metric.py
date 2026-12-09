@@ -10,7 +10,6 @@ from typing import Dict, List, Optional, Tuple
 import matplotlib
 import numpy as np
 import numpy.typing as npt
-from tqdm import tqdm
 
 from cebra_lens import utils_plot
 
@@ -229,7 +228,7 @@ class CKA(_BaseMetric):
                 A matrix containing the CKA values for each layer.
         """
         cka_matrix = np.zeros((len(embeddings_1), len(embeddings_1[0])))
-        for j in tqdm(range(len(embeddings_1))):
+        for j in range(len(embeddings_1)):
             if flag:
                 # the situation when there multiple models inside model labels and the same number of
                 # models inside each label

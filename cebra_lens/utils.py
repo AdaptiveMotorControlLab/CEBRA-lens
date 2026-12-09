@@ -6,7 +6,6 @@ import numpy as np
 import numpy.typing as npt
 import torch
 from torch import nn
-from tqdm import tqdm
 
 from .quantification.cka_metric import CKA
 from .quantification.decoder import Decoding
@@ -83,7 +82,7 @@ def compute_metric(
             name: [_metric_input(run, metric_class) for run in runs]
             for name, runs in groups.items()
         }
-        for comparison in tqdm(metric_class.comparisons):
+        for comparison in metric_class.comparisons:
             captures = [
                 run
                 for name in comparison
@@ -102,10 +101,9 @@ def compute_metric(
 
     else:
         for group_name, samples in groups.items():
-
             computed_values = [
                 metric_class.compute(_metric_input(sample, metric_class), **kwargs)
-                for sample in tqdm(samples, desc=f"Processing {group_name}")
+                for sample in samples
             ]
             if not isinstance(metric_class, RDM):
                 computed_values = np.array(computed_values)
