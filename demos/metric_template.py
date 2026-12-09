@@ -1,3 +1,10 @@
+"""Template for a metric that can reuse captured layer representations.
+
+Capture a fitted model with ``lens.get_representations(model, neural_data)``.
+Pass the selected arrays from ``captured.layers`` to the metric's ``compute``
+method. Use ``captured.align(targets)`` if the metric also needs sample labels.
+"""
+
 import numpy as np
 from cebra_lens.quantification.base import _BaseMetric
 from cebra_lens.utils_plot import *
@@ -36,14 +43,13 @@ class NewMetric(_BaseMetric):
         --------
         newmetric_for_layer : npt.NDArray
         """
-        #New Metric computation for layer
+        # New Metric computation for layer
 
         return NewMetric_for_layer
 
     def compute(
-        self,
-        data: List[Union[float,
-                         npt.NDArray]]) -> List[Union[float, npt.NDArray]]:
+        self, data: List[Union[float, npt.NDArray]]
+    ) -> List[Union[float, npt.NDArray]]:
         """
         Applies NewMetric to data
 
@@ -57,12 +63,12 @@ class NewMetric(_BaseMetric):
             The 2D embedding produced by t-SNE for each layer of a model.
         """
 
-        #Computation logic insert
+        # Computation logic insert
 
-        #If the computation is done by layer then
+        # If the computation is done by layer then
         return super().iterate_over_layers(data, self._compute_per_layer)
 
-        #If the computation is done on the data directly
+        # If the computation is done on the data directly
         return result
 
     @property
@@ -88,7 +94,7 @@ class NewMetric(_BaseMetric):
             The figure containing the NewMetric plot.
         """
 
-        #Need to define the plot_newMetric function in the utils_plot.py
+        # Need to define the plot_newMetric function in the utils_plot.py
         return plot_newMetric(
             embeddings,
             labels,

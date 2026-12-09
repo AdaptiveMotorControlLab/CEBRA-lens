@@ -1,6 +1,14 @@
 Helpers
 =======
 
+Representations
+---------------
+
+.. automodule:: cebra_lens.representations
+    :members:
+    :show-inheritance:
+
+
 Activations
 -----------
 

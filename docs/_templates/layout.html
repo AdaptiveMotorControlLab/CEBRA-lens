@@ -1,0 +1,9 @@
+{% extends "!layout.html" %}
+
+{% block htmltitle %}
+  {% if title|striptags == docstitle %}
+    <title>{{ title|striptags|e }}</title>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}

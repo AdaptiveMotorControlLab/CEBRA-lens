@@ -10,10 +10,10 @@ authors = [
     { name = "M.W. Mathis Lab", email = "mackenzie.mathis@epfl.ch" },
 ]
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 
 dependencies = [
-    "cebra",
+    "cebra>=0.7.0",
     "joblib",
     "numpy<2.0; platform_system=='Windows'",
     "numpy<2.0; platform_system!='Windows' and python_version<'3.10'",
@@ -22,7 +22,6 @@ dependencies = [
     "scikit-learn",
     "scipy",
     "torch>=2.4.0",
-    "tqdm",
     "matplotlib<3.11",
     "matplotlib-inline",
     "requests",
@@ -38,7 +37,7 @@ dependencies = [
     "pylint",
     "toml",
     "yapf",
-    "black",
+    "black==25.11.0",
     "isort",
     "coverage",
     "pytest",
@@ -51,7 +50,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest",
-    "black",
+    "black==25.11.0",
     "yapf",
     "isort",
     "pylint"
@@ -60,3 +59,7 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["."]
 exclude = ["tests*"]
+
+[tool.black]
+required-version = "25.11.0"
+include = '\.pyi?$'

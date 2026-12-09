@@ -14,8 +14,7 @@ def dummy_comparisons():
 
 @pytest.fixture
 def dummy_cka(dummy_comparisons):
-    return cebra_lens.quantification.cka_metric.CKA(
-        comparisons=dummy_comparisons)
+    return cebra_lens.quantification.cka_metric.CKA(comparisons=dummy_comparisons)
 
 
 @pytest.fixture
@@ -27,25 +26,29 @@ def dummy_activations():
     linear_features = 5
 
     # Conv1D output: (batch_size, conv_channels, conv_length) -> flatten to (batch_size, conv_channels * conv_length)
-    conv1d_activations_A = np.random.rand(batch_size, conv_channels,
-                                          conv_length).reshape(batch_size, -1)
+    conv1d_activations_A = np.random.rand(
+        batch_size, conv_channels, conv_length
+    ).reshape(batch_size, -1)
     linear_activations_A = np.random.rand(batch_size, linear_features)
-    conv1d_activations_B = np.random.rand(batch_size, conv_channels,
-                                          conv_length).reshape(batch_size, -1)
+    conv1d_activations_B = np.random.rand(
+        batch_size, conv_channels, conv_length
+    ).reshape(batch_size, -1)
     linear_activations_B = np.random.rand(batch_size, linear_features)
 
     # Each group has a list of 2D arrays (one per layer)
     return {
-        "A":
-        np.array([[np.random.rand(5, 10),
-                   np.random.rand(5, 10)],
-                  [np.random.rand(5, 10),
-                   np.random.rand(5, 10)]]),
-        "B":
-        np.array([[np.random.rand(5, 10),
-                   np.random.rand(5, 10)],
-                  [np.random.rand(5, 10),
-                   np.random.rand(5, 10)]]),
+        "A": np.array(
+            [
+                [np.random.rand(5, 10), np.random.rand(5, 10)],
+                [np.random.rand(5, 10), np.random.rand(5, 10)],
+            ]
+        ),
+        "B": np.array(
+            [
+                [np.random.rand(5, 10), np.random.rand(5, 10)],
+                [np.random.rand(5, 10), np.random.rand(5, 10)],
+            ]
+        ),
     }
 
 
@@ -75,6 +78,17 @@ def test_cka_value(dummy_cka):
     gram_y = dummy_cka.gram_linear(y)
     val = dummy_cka.cka(gram_x, gram_y)
     assert isinstance(val, float) or isinstance(val, np.floating)
+
+
+def test_compare_different_widths_and_require_matched_samples():
+    metric = cebra_lens.CKA()
+    x = np.arange(24).reshape(8, 3)
+    y = np.pad(x, ((0, 0), (0, 2)))
+    assert metric.compare(x, y) == pytest.approx(1)
+    assert metric._compute_cka([x.T], [y.T])[0, 0] == pytest.approx(1)
+    assert np.isnan(metric.compare(x, np.ones((8, 2))))
+    with pytest.raises(ValueError, match="matched samples"):
+        metric.compare(x, y[:-1])
 
 
 def test_compute_cka_shape(dummy_cka):

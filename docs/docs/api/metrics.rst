@@ -35,3 +35,10 @@ Distance Metric
     :members:
     :undoc-members:
     :show-inheritance:
+
+
+t-SNE visualization
+-------------------
+
+.. automodule:: cebra_lens.quantification.tsne
+    :members:
