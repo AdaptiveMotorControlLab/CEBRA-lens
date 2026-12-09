@@ -39,7 +39,6 @@ def test_compute_metric_with_decoding():
         train_label=np.random.rand(300, 1),
         test_data=torch.rand((100, 100)),
         test_label=np.random.rand(100, 1),
-        dataset_label=None,
     )
     result = compute_metric(
         model_data=dummy_model, metric_class=dec_metric, output_only=False

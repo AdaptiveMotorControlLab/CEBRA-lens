@@ -29,7 +29,7 @@ def test_grouped_metrics_accept_selected_captures():
         lens.compute_metric({"original": capture, "reordered": shifted}, metric)
 
     labels = capture.align(np.arange(9) % 2)
-    rdm_metric = lens.RDM(first, labels, is_discrete_labels=True, metric="euclidean")
+    rdm_metric = lens.RDM(first, labels, label_types="discrete", metric="euclidean")
     grouped = lens.compute_metric({"run": selected}, rdm_metric)["run"][0]
     direct = rdm_metric.compute([second, first])
     for (grouped_rdm, _), (direct_rdm, _) in zip(grouped, direct):
@@ -86,7 +86,7 @@ def test_capture_preserves_sample_indices_and_composes_with_metrics(architecture
     embedding = captured.layers["embedding"]
     input_data = captured.layers["input"]
     assert lens.CKA().compare(input_data, embedding) >= 0
-    rdm = lens.RDM(input_data, aligned, is_discrete_labels=True, metric="euclidean")
+    rdm = lens.RDM(input_data, aligned, label_types="discrete", metric="euclidean")
     matrix, _ = rdm.compute(embedding)[0]
     num_balanced_samples = 2 * np.bincount(aligned).min()
     assert matrix.shape == (num_balanced_samples, num_balanced_samples)

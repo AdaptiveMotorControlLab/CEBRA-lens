@@ -46,7 +46,7 @@ the dissimilarity matrices for two layers on the same evaluation samples.
 
 ```python
 runs = {"model": captured.select_layers("input", "embedding")}
-metric = lens.RDM(captured.layers["input"], conditions, is_discrete_labels=True)
+metric = lens.RDM(captured.layers["input"], conditions, label_types="discrete")
 rdms = lens.compute_metric(runs, metric)
 lens.plot_metric(rdms, metric, titles=["Input", "Embedding"])
 ```

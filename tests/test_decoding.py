@@ -54,6 +54,55 @@ def test_decoding_function(embeddings_labels):
         assert len(r2s) == train_label.shape[1]
 
 
+def test_decoding_reports_median_error_and_predictions():
+    rng = np.random.default_rng(0)
+    emb_train, emb_test = rng.normal(size=(200, 4)), rng.normal(size=(50, 4))
+    train_label, test_label = rng.normal(size=(200, 1)), rng.normal(size=(50, 1))
+
+    result = decoding(emb_train, emb_test, train_label, test_label)
+
+    assert result.predictions.shape == (50, 1)
+    assert result.per_label_error[0] == pytest.approx(
+        np.median(np.abs(result.predictions[:, 0] - test_label[:, 0]))
+    )
+
+
+def test_label_types_override_the_inferred_type():
+    rng = np.random.default_rng(0)
+    emb_train, emb_test = rng.normal(size=(300, 4)), rng.normal(size=(60, 4))
+    frames_train, frames_test = np.arange(300) % 30, np.arange(60) % 30
+
+    inferred = decoding(emb_train, emb_test, frames_train, frames_test)
+    forced = decoding(
+        emb_train, emb_test, frames_train, frames_test, label_types="continuous"
+    )
+
+    assert inferred.label_types == ["classification"]  # integer frames look like classes
+    assert forced.label_types == ["regression"]
+    with pytest.raises(ValueError, match="label_types"):
+        decoding(emb_train, emb_test, frames_train, frames_test, label_types=["frames"])
+    with pytest.raises(ValueError, match="label_types"):
+        decoding(
+            emb_train,
+            emb_test,
+            frames_train,
+            frames_test,
+            label_types=["continuous", "continuous"],
+        )
+
+
+def test_string_classes_are_decoded_and_returned_as_strings():
+    rng = np.random.default_rng(0)
+    side = np.where(np.arange(260) % 2, "left", "right")
+    emb = rng.normal(size=(260, 3)) + (side == "left")[:, None] * 3
+
+    result = decoding(emb[:200], emb[200:], side[:200], side[200:])
+
+    assert result.label_types == ["classification"]
+    assert set(result.predictions[:, 0]) <= {"left", "right"}
+    assert result.overall_score > 0.8
+
+
 def test_decoding_class_output_only_true():
     model = make_mock_cebra_model(100, 1)
     decoding_class = Decoding(
@@ -61,7 +110,6 @@ def test_decoding_class_output_only_true():
         train_label=np.random.rand(300, 1),
         test_data=torch.rand((100, 100)),
         test_label=np.random.rand(100, 1),
-        dataset_label=None,
     )
     results = decoding_class.compute(model, output_only=True)
     assert isinstance(results, dict)
@@ -81,7 +129,6 @@ def test_decoding_class_output_only_false(mock_get_act):
         train_label=np.random.rand(1000, 1),
         test_data=torch.rand((1000, 1000)),
         test_label=np.random.rand(1000, 1),
-        dataset_label=None,
     )
 
     results = decoding_class.compute(model, output_only=False)

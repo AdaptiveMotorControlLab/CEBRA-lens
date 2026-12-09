@@ -12,49 +12,56 @@ from scipy.spatial.distance import correlation, pdist, squareform
 from cebra_lens import utils_plot
 
 from .base import _BaseMetric
-from .misc import continuous_binning, discrete_binning
+from .misc import _label_columns, bin_labels, label_types_of, sample_conditions
 
 
 class RDM(_BaseMetric):
     """Compute the Representational Dissimilarity Matrix (RDM) for a given activation.
 
+    The samples are grouped into conditions by their labels, see
+    :func:`~cebra_lens.quantification.misc.bin_labels`, and the same number of samples is
+    drawn from each condition. The matrix rows are ordered by condition.
+
     Attributes:
         data : torch.Tensor
             The data array of shape (num_samples, num_features).
-        label : torch.Tensor
-            The array of labels corresponding to the data.
-        is_discrete_labels : bool, optional
-            Whether the labels are discrete or continuous. By default, it is False, meaning the labels are continuous.
-        dataset_label : str, optional
-            The dataset type, either 'visual' or 'HPC'. Default is 'visual'.
+        label : array-like
+            One row per sample, one column per label (a 1D array is one label). Several
+            columns define joint conditions, such as a position bin and a direction.
+        label_types : str or list of str, optional
+            ``"continuous"`` or ``"discrete"`` for each label column, or one type for all.
+            Inferred by default, which reads integer-valued labels as discrete.
+        num_bins : int or list, optional
+            The number of equal-width bins of each continuous column.
         metric : str, optional
             The distance metric to use for computing the RDMs. 'correlation' or 'euclidean' are supported.
+        samples_per_bin : int, optional
+            The number of samples drawn from each condition, at most the size of the
+            smallest one. Default is 200.
+        seed : int, optional
+            The seed of the draw.
     """
 
     def __init__(
         self,
         data: torch.Tensor,
-        label: torch.Tensor,
-        is_discrete_labels: bool = False,
-        dataset_label: str = None,
+        label,
+        label_types: Optional[Union[str, List[str]]] = None,
+        num_bins: Optional[Union[int, List[int]]] = None,
         metric: str = "correlation",
+        samples_per_bin: int = 200,
+        seed: int = 0,
     ):
         super().__init__()
         self.data = data
-        self.label = label
-        self.dataset_label = dataset_label
-        # check that label is 1D if dataset_label is not HPC/visual
-        if isinstance(self.label, np.ndarray) and self.dataset_label not in [
-            "HPC",
-            "visual",
-        ]:
-            if len(label.shape) > 1:
-                raise ValueError("The label must be a 1D array.")
-            self.label = label
-
+        self.label = _label_columns(label)
+        self.label_types = label_types_of(self.label, label_types)
         self.metric = metric
-        self.discrete = is_discrete_labels
-        self.idxs, self.num_bins = self._define_indices()
+        conditions, self.condition_names = bin_labels(
+            self.label, self.label_types, num_bins
+        )
+        self.idxs = np.array(sample_conditions(conditions, samples_per_bin, seed))
+        self.num_bins = len(self.condition_names)
 
     def output_information(self):
         """Outputs information about the RDM class initialization parameters.
@@ -68,100 +75,29 @@ class RDM(_BaseMetric):
             rdm_metric.output_information()
         """
         print("RDM class initialized with the following parameters:")
-        # if self.bool_oracle:
-        #     print(
-        #         "The chosen analysis will plot the correlation of the RDMs with the Oracle RDM."
-        #     )
-        # else:
-        #     print(
-        #         "The chosen analysis will plot the RDMs, no Oracle RDM comparison."
-        #     )
-        if self.dataset_label is None:
-            print(
-                f"The dataset label is not specified,\n this label has been noted DISCRETE = {self.discrete}."
-            )
-        else:
-            print(f"The dataset label is specified as: {self.dataset_label}")
+        print(f"Label types: {self.label_types}")
         print(
-            "If this is not the desired behavior, please check the parameters passed to the RDM class."
+            f"{self.num_bins} conditions of {self.idxs.shape[1]} samples each: "
+            f"{self.condition_names}"
         )
 
-    def _define_indices(self) -> Tuple[npt.NDArray, Optional[int]]:
-        """Defines the indices for the bins and repetitions based on the specified distance label.
-
-        Returns:
-            Tuple[npt.NDArray, Optional[int]]
-                A tuple containing:
-                - idxs: A 2D numpy array of shape (num_bins, num_samples) representing the indices of samples in each bin.
-                - num_bins: The number of bins if applicable, otherwise None.
-        """
-        num_bins = None
-        if self.dataset_label is not None:
-            if self.dataset_label not in ["visual", "HPC"]:
-                raise ValueError(
-                    f"Dataset label {self.dataset_label} is not supported. Please use 'visual' or 'HPC' or None for general binning."
-                )
-            else:
-                idxs, num_bins = continuous_binning(
-                    data=self.data,
-                    label=self.label,
-                    dataset_label=self.dataset_label,
-                    sample_mode="sub_sample",
-                )
-        else:
-
-            if self.discrete is None:
-                raise ValueError(
-                    "The 'discrete' parameter must be specified.This parameter specifies whether the given label is discrete or continuous."
-                )
-
-            if self.discrete:
-                # just detect the unique values and find the indices of the bins (each bin is a unique value)
-                # dataset_label is None and discrete is True
-                idxs = discrete_binning(
-                    labels=self.label,
-                )
-            else:
-                # dataset_label is HPC or visual/ discrete is False (dataset_label is None)
-                idxs, num_bins = continuous_binning(
-                    data=self.data,
-                    label=self.label,
-                    dataset_label=self.dataset_label,
-                    sample_mode="sub_sample",
-                )
-
-        return idxs, num_bins
+    def _row_labels(self) -> np.ndarray:
+        """The condition name of each matrix row."""
+        return np.repeat(self.condition_names, self.idxs.shape[1])
 
     def _create_oracle_rdm(self):
-        """Creates the Oracle RDM for the specified dataset.
+        """Creates the Oracle RDM: 0 within a condition, 1 between conditions.
 
         Returns:
             npt.NDArray
-                The Oracle RDM as a squareform distance matrix.
+                The Oracle RDM as a condensed distance vector.
         """
-
-        if self.dataset_label == "visual":
-            # Create Oracle RDM.
-            one_class = np.ones((200, 200))
-            all_classes = [one_class for _ in range(30)]
-            block_rdm_sqform = 1 - block_diag(*all_classes)
-            oracle_rdm = squareform(block_rdm_sqform)
-
-        elif self.dataset_label == "HPC":
-            one_class = np.ones((200, 200))
-            all_classes = [one_class for _ in range(16)]
-            block_rdm_sqform = 1 - block_diag(*all_classes)
-            oracle_rdm = squareform(block_rdm_sqform)
-
-        else:
-            num_sample = self.idxs.shape[1]
-            num_bins = self.idxs.shape[0]
-            one_class = np.ones((num_sample, num_sample))
-            all_classes = [one_class for _ in range(num_bins)]
-            block_rdm_sqform = 1 - block_diag(*all_classes)
-            oracle_rdm = squareform(block_rdm_sqform)
-
-        return oracle_rdm
+        num_sample = self.idxs.shape[1]
+        num_bins = self.idxs.shape[0]
+        one_class = np.ones((num_sample, num_sample))
+        all_classes = [one_class for _ in range(num_bins)]
+        block_rdm_sqform = 1 - block_diag(*all_classes)
+        return squareform(block_rdm_sqform)
 
     def _compute_per_layer(
         self, layer_activation: npt.NDArray, bool_oracle: bool = False
@@ -215,7 +151,7 @@ class RDM(_BaseMetric):
             from cebra_lens import RDM
 
             labels = captured.align(condition_labels)
-            metric = RDM(captured.layers["input"], labels, is_discrete_labels=True)
+            metric = RDM(captured.layers["input"], labels, label_types="discrete")
             matrix, oracle_score = metric.compute(captured.layers["embedding"])[0]
         """
         if isinstance(
@@ -271,12 +207,9 @@ class RDM(_BaseMetric):
         else:
             return utils_plot.plot_rdm_all(
                 rdms=rdms,
-                labels=self.label,
-                num_bins=self.num_bins,
-                discrete=self.discrete,
+                labels=self._row_labels(),
                 titles=titles,
                 metric=self.metric,
-                dataset_label=self.dataset_label,
                 cmap=cmap,
                 figsize=figsize,
                 ax=ax,

@@ -13,44 +13,6 @@ from .quantification.decoder import Decoding
 from .quantification.rdm_metric import RDM
 from .quantification.tsne import Tsne
 from .representations import Representations
-from .utils_allen import get_datasets as get_datasets_visual
-from .utils_hpc import get_datasets as get_datasets_hpc
-
-
-def get_data(
-    dataset_label: str = None, session_id: int = None
-) -> list[npt.NDArray, npt.NDArray, npt.NDArray, npt.NDArray]:
-    """Returns datasets based on the specified dataset label. If you are using a non standard dataset, you can add a new data loading function add it here.
-
-    Args:
-        dataset_label : str
-            The label of the dataset to load. Options are "visual" or "HPC".
-        session_id : int, optional
-            The session ID for the multisession datasets. This is used to load specific sessions of the dataset.
-
-    Returns:
-        list[npt.NDArray, npt.NDArray, npt.NDArray, npt.NDArray]
-            A list containing the datasets: train_data, test_data, train_label, test_label.
-
-    Examples
-    --------
-    Load the demo train and test splits after configuring the CEBRA data directory.
-
-    .. code-block:: python
-
-        from cebra_lens import get_data
-
-        train, test, train_labels, test_labels = get_data("visual")
-    """
-
-    if dataset_label == "visual":
-        return get_datasets_visual(session_id=session_id)
-    elif dataset_label == "HPC":
-        return get_datasets_hpc(session_id=session_id)
-    else:
-        raise ValueError(
-            f"Dataset label {dataset_label} is not recognized. Please use 'visual' or 'HPC', or add data loading function here."
-        )
 
 
 def _metric_input(run, metric_class):

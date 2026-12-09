@@ -107,7 +107,7 @@ def test_session_activations_match_embedding_and_feed_metrics(
     assert len(figure.axes) == len(activations)
     plt.close(figure)
     labels = np.arange(len(test[1])) % 2
-    rdm = lens.RDM(test[1], labels, is_discrete_labels=True, metric="euclidean")
+    rdm = lens.RDM(test[1], labels, label_types="discrete", metric="euclidean")
     assert len(lens.compute_metric(groups, rdm)["unified"][0]) == len(activations)
 
     decoding = lens.Decoding(

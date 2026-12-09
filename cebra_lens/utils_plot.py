@@ -309,14 +309,12 @@ class DecodingPlot(_GenericPlot):
     Attributes:
         results_dict : Dict[str, npt.NDArray]
             Dictionary containing the decoding scores to be plotted. Please refer to the ``plot_data`` argument in the ``plot`` function from the inherited class.
-        dataset_label: str, optional
-            The dataset type. Currently only "visual" and "HPC" are supported.
         title: str
             Title of the plot.
         label: int, optional
-            The index of the label to plot. If None, the first label will be used.
+            The index of the label column to plot (default 0).
         plot_error: bool, optional
-            If True, will plot the error scores instead of R^2 scores (default is False).
+            If True, will plot the error instead of the score (default is False).
         figsize: Tuple[np.float64, np.float64]
             Figure width and height in inches.
         axis: matplotlib.axes.Axes, optional
@@ -326,9 +324,8 @@ class DecodingPlot(_GenericPlot):
     def __init__(
         self,
         results_dict: Dict[str, Dict[int, DecodeResult]],
-        dataset_label: str = None,
         title: str = None,
-        label: int = None,
+        label: int = 0,
         label_types: List[str] = None,
         plot_error: bool = False,
         figsize: Tuple[np.float64, np.float64] = (15, 5),
@@ -346,21 +343,11 @@ class DecodingPlot(_GenericPlot):
         else:
             base_title = "Layer-wise decoding error"
 
-        # if no dataset_label but a per‑label plot, add label index
-        if dataset_label is None and label is not None:
-            title = f"{base_title} (Label {label})"
-        else:
-            title = base_title
+        title = f"{base_title} (Label {label})"
 
         super().__init__(axis, figsize, title)
-        if dataset_label is None and label is None:
-            raise ValueError(
-                "Please define the label score you want to plot. This is the index value corresponding "
-                "to the label you want to plot in the decoding results."
-            )
         self.label = label
         self.plot_error = plot_error
-        self.dataset_label = dataset_label
         self.this_type = this_type
         self.results_dict = results_dict
         self.plot_data = self._transform()
@@ -372,7 +359,7 @@ class DecodingPlot(_GenericPlot):
         if self.this_type == "classification":
             return "Error (1 - accuracy)" if self.plot_error else "Accuracy (%)"
         else:  # regression
-            return "Mean absolute error" if self.plot_error else "R² score"
+            return "Median absolute error" if self.plot_error else "R² score"
 
     def _transform(self) -> Dict[str, List[List[float]]]:
         """Transforms ``results_dict`` into a dictionary where the key stays the same, but the values
@@ -389,21 +376,10 @@ class DecodingPlot(_GenericPlot):
                 values = []
                 for layer_idx in sorted(run_layers.keys()):
                     res = run_layers[layer_idx]
-                    # choose per-label vector or overall score
-                    if self.dataset_label is None:
-                        vector = (
-                            res.per_label_error
-                            if self.plot_error
-                            else res.per_label_score
-                        )
-                        # index into chosen label (default 0 if None)
-                        values.append(vector[self.label or 0])
-                    else:
-                        # dataset-specific: overall_score for single-value metrics
-                        if res.overall_score is not None:
-                            values.append(res.overall_score)
-                        else:
-                            values.append(res.per_label_score[0])
+                    vector = (
+                        res.per_label_error if self.plot_error else res.per_label_score
+                    )
+                    values.append(vector[self.label])
                 runs.append(values)
             out[group_label] = runs
         return out
@@ -512,8 +488,7 @@ def plot_distance(
 def plot_layer_decoding(
     results_dict: Dict[str, Dict[int, DecodeResult]],
     title: str = "Decoding by layer",
-    dataset_label: str = None,
-    label: int = None,
+    label: int = 0,
     label_types: List[str] = None,
     plot_error: bool = False,
     figsize: Tuple[np.float64, np.float64] = (15, 5),
@@ -527,12 +502,10 @@ def plot_layer_decoding(
             A dictionary containing the decoding results to be plotted. Please refer to the ``plot_data`` argument in the ``plot`` function from the inherited class.
         title : str, optional
             The title for the plot (default is "Decoding by layer").
-        dataset_label : str, optional
-            The dataset type. Currently only "visual" is supported.
         label : int, optional
-            The index of the label to plot. If None, the first label will be used.
+            The index of the label column to plot (default 0).
         plot_error : bool, optional
-            If True, will plot the error scores instead of R^2 scores (default is False).
+            If True, will plot the error instead of the score (default is False).
         figsize : Tuple, optional
             A Tuple representing the figure size (default is (15, 5)).
 
@@ -556,7 +529,6 @@ def plot_layer_decoding(
     return DecodingPlot(
         results_dict=results_dict,
         title=title,
-        dataset_label=dataset_label,
         label=label,
         label_types=label_types,
         plot_error=plot_error,
@@ -572,23 +544,20 @@ class ModelDecodingPlot(_BasePlot):
             A dictionary where the keys are model category labels or model file names and the values are 2D arrays containing decoding results.
         palette : str
             The color palette to use for the plot. Default is "hls".
-        dataset_label : str
-            The dataset type. Currently only "visual" is supported.
         axis : matplotlib.axes.Axes, optional
             The axis on which to plot. If None, a new axis will be created.
         label : int, optional
-            The index of the label to plot.
+            The index of the label column to plot (default 0).
         plot_error : bool, optional
-            If True, will plot the error scores instead of R^2 scores (default is False).
+            If True, will plot the error instead of the score (default is False).
     """
 
     def __init__(
         self,
         results_dict: Dict[str, npt.NDArray],
         palette: str,
-        dataset_label: str,
         axis: Optional[matplotlib.axes.Axes],
-        label: int = None,
+        label: int = 0,
         plot_error: bool = False,
     ):
 
@@ -600,13 +569,8 @@ class ModelDecodingPlot(_BasePlot):
         self.palette = sns.color_palette(
             palette, len(results_dict)
         )  # Define a color palette
-        self.dataset_label = dataset_label  # Define dataset label
         self.plot_error = plot_error
         self.label = label
-        if self.dataset_label is None and self.label is None:
-            raise ValueError(
-                "Please define the label score you want to plot. This is the index value corresponding to the label you want to plot in the decoding results."
-            )
 
     def plot(self, **kwargs) -> None:
         """Plotting logic to plot the decoding scores across models.
@@ -623,7 +587,7 @@ class ModelDecodingPlot(_BasePlot):
 
             score = DecodeResult(0.8, [0.2], [0.8], ["regression"])
             ModelDecodingPlot({"trained": [{0: score}]}, palette="hls",
-                              dataset_label=None, axis=None, label=0).plot()
+                              axis=None, label=0).plot()
         """
 
         x_positions = list(
@@ -632,26 +596,15 @@ class ModelDecodingPlot(_BasePlot):
 
         rng = np.random.default_rng(0)
         for i, (key, results) in enumerate(self.results_dict.items()):
-            if self.dataset_label == "visual":
-                # for visual dataset get accuracy
-                score = [dict_el[0][2] for dict_el in results]
-                self.plot_label = "Accuracy"
-                measure = "(%)"
-            elif self.dataset_label == "HPC":
-                # for HPC dataset get position error
-                score = [dict_el[0][1] for dict_el in results]
-                self.plot_label = "Position Error"
-                measure = "(cm)"
+            regression = results[0][0].label_types[self.label] == "regression"
+            if self.plot_error:
+                score = [run[0].per_label_error[self.label] for run in results]
+                self.plot_label = (
+                    "Median absolute error" if regression else "Error (1 - accuracy)"
+                )
             else:
-                if self.plot_error:
-                    # between error and R^2 score, you want to plot the error
-                    score = [dict_el[0][1][self.label] for dict_el in results]
-                    self.plot_label = "Error score"
-                # choice of label to plot, self.metric
-                else:
-                    score = [dict_el[0][2][self.label] for dict_el in results]
-                    self.plot_label = "$R^2$ score"
-                measure = ""
+                score = [run[0].per_label_score[self.label] for run in results]
+                self.plot_label = "$R^2$ score" if regression else "Accuracy"
 
             mean_error = np.mean(score)
             color = self.palette[i]
@@ -668,7 +621,7 @@ class ModelDecodingPlot(_BasePlot):
                 zorder=5,  # Bring mean point to the top
             )
         self.ax.set_xlabel("Model")
-        self.ax.set_ylabel(f"{self.plot_label} {measure}")
+        self.ax.set_ylabel(self.plot_label)
         self.ax.set_title("Decoding by model", pad=12)
         self.ax.set_xticks(x_positions)
         self.ax.set_xlim(0.5, len(x_positions) + 0.5)
@@ -685,8 +638,7 @@ class ModelDecodingPlot(_BasePlot):
 def plot_decoding(
     results_dict: Dict[str, npt.NDArray],
     palette: str = "hls",
-    dataset_label: str = None,
-    label: int = None,
+    label: int = 0,
     plot_error: bool = False,
     ax: Optional[matplotlib.axes.Axes] = None,
     **kwargs,
@@ -699,12 +651,10 @@ def plot_decoding(
             A dictionary where the keys are model category labels or model file names and the values are 2d-arrays containing decoding results.
         palette: str, optional (default is "hls")
             The color palette to use for the plot.
-        dataset_label : str, optional
-            The dataset type. Currently only "visual" is supported.
         label : int, optional
-            The index of the label to plot. If None, the first label will be used.
+            The index of the label column to plot (default 0).
         plot_error : bool, optional
-            If True, will plot the error scores instead of R^2 scores (default is False).
+            If True, will plot the error instead of the score (default is False).
         ax : matplotlib.axes.Axes, optional
             The axis on which to plot. If None, a new axis will be created.
 
@@ -727,7 +677,6 @@ def plot_decoding(
         results_dict=results_dict,
         axis=ax,
         palette=palette,
-        dataset_label=dataset_label,
         label=label,
         plot_error=plot_error,
     ).plot(**kwargs)
@@ -743,8 +692,6 @@ class _EmbeddingPlot:
             then it is for embedding comparison across layers
         labels : npt.NDArray
             An array of labels corresponding to the data labels.
-        dataset_label : str
-            A string representing the label for the data being plotted.
         axis : matplotlib.axes.Axes, optional
             The axis on which to plot the embeddings.
         sample_plot : int
@@ -758,13 +705,11 @@ class _EmbeddingPlot:
         self,
         embeddings: List[npt.NDArray],
         labels: Union[npt.NDArray, str] = "grey",
-        dataset_label: str = None,
         axis: Optional[matplotlib.axes.Axes] = None,
         sample_plot: int = None,
         comparison_groups: Tuple = None,
     ):
         self.labels = labels
-        self.dataset_label = dataset_label
         if axis is None:
             self.figsize = (15, 10)
         self.axs = self._define_ax(axis, embeddings)
@@ -851,59 +796,6 @@ class _EmbeddingPlot:
             self.ax = np.atleast_1d(self.ax)
         return self.ax
 
-    def _plot_hippocampus(
-        self,
-        ax: matplotlib.axes.Axes,
-        embedding: npt.NDArray,
-        label: npt.NDArray,
-        idx_order: Tuple[int, int, int] = (0, 1, 2),
-    ) -> matplotlib.axes.Axes:
-        """Plot the hippocampus embedding.
-
-        Args:
-            ax : matplotlib.axes.Axes
-                The axis on which to plot the embedding.
-            embedding : npt.NDArray
-                The embedding data to be plotted, shape Samples X num Neurons.
-            label : str
-                The label data corresponding to the embedding, shape Samples X num Labels.
-            idx_order : Tuple[int, int, int], optional
-                The order of indices to use for the x, y, and z axes in the 3D plot (default is (0, 1, 2)).
-
-        Returns:
-            ax : matplotlib.axes.Axes
-                The axis with the plotted embedding.
-        """
-
-        r_ind = label[:, 1] == 1
-        l_ind = label[:, 2] == 1
-        r_cmap = "cool"
-        l_cmap = "magma"
-        r_c = label[r_ind, 0]
-        l_c = label[l_ind, 0]
-
-        idx1, idx2, idx3 = idx_order
-        r = ax.scatter(
-            embedding[r_ind, idx1],
-            embedding[r_ind, idx2],
-            embedding[r_ind, idx3],
-            c=r_c,
-            cmap=r_cmap,
-            s=0.05,
-            alpha=0.75,
-        )
-        l = ax.scatter(
-            embedding[l_ind, idx1],
-            embedding[l_ind, idx2],
-            embedding[l_ind, idx3],
-            c=l_c,
-            cmap=l_cmap,
-            s=0.05,
-            alpha=0.75,
-        )
-
-        return ax
-
     def plot_embedding_layers(
         self,
         axs: List[matplotlib.axes.Axes],
@@ -945,16 +837,13 @@ class _EmbeddingPlot:
 
             embedding = embedding[: self.sample_plot, :]
 
-            if self.dataset_label == "HPC":
-                ax = self._plot_hippocampus(ax, embedding, label)
-            else:
-                ax = cebra.plot_embedding(
-                    embedding=embedding,
-                    embedding_labels=label,
-                    ax=ax,
-                    title="",
-                    **kwargs,
-                )
+            ax = cebra.plot_embedding(
+                embedding=embedding,
+                embedding_labels=label,
+                ax=ax,
+                title="",
+                **kwargs,
+            )
 
             _style_axes(ax, despine=False)
             ax.xaxis.pane.fill = False
@@ -981,7 +870,6 @@ def compare_embeddings_layers(
     embeddings_2: List[npt.NDArray],
     labels: npt.NDArray,
     comparison_groups: Tuple = ("tSNE", ["Untrained", "Trained"]),
-    dataset_label: str = None,
     sample_plot: int = None,
     ax: Optional[matplotlib.axes.Axes] = None,
     **kwargs,
@@ -998,8 +886,6 @@ def compare_embeddings_layers(
             Array of labels for the data points.
         comparison_groups : Tuple, optional
             Labels describing the embeddings (default is ("tSNE", ["Untrained", "Trained"]) ).
-        dataset_label : str, optional
-            Dataset identifier.
         sample_plot : int, optional
             Number of samples to plot from the embeddings (default is None, which means all samples will be plotted).
         ax : matplotlib.axes.Axes, optional
@@ -1027,7 +913,6 @@ def compare_embeddings_layers(
         embeddings=[embeddings_1, embeddings_2],
         labels=labels,
         comparison_groups=comparison_groups,
-        dataset_label=dataset_label,
         sample_plot=sample_plot,
         axis=ax,
     )
@@ -1057,7 +942,6 @@ def plot_embeddings(
     data: Union[Dict[str, List[npt.NDArray]], List[npt.NDArray]],
     labels: Union[npt.NDArray, str] = "grey",
     group_name: str = None,
-    dataset_label: str = None,
     sample_plot: int = None,
     ax: Optional[matplotlib.axes.Axes] = None,
     **kwargs,
@@ -1072,8 +956,6 @@ def plot_embeddings(
             An array of labels corresponding to the data labels.
         group_name : str, optional
             The name of the group to be used if data is not a dictionary (default is None).
-        dataset_label : str, optional
-            A string representing the label for the data being plotted (default is "HPC").
         sample_plot : int, optional
             The number of samples to plot from the embeddings (default is None, which means all samples will be plotted).
         ax : matplotlib.axes.Axes, optional
@@ -1118,7 +1000,6 @@ def plot_embeddings(
             fig = _EmbeddingPlot(
                 embeddings=[embs],
                 labels=labels,
-                dataset_label=dataset_label,
                 sample_plot=sample_plot,
                 axis=ax,
             ).plot_embedding(group_name=f"{group_name} instance {i}", **kwargs)
@@ -1432,22 +1313,18 @@ class _RDMPlots:
     """Class for plotting Representational Dissimilarity Matrices (RDMs).
 
     Attributes:
-        rdms : List[Tuple[npt.NDArray,np.float64]]
+        rdms : List[npt.NDArray]
             A list of RDMs to be plotted. Each RDM should be a 2D array-like structure.
         axis : matplotlib.axes.Axes
             The axis on which to plot the RDMs. If None, a new axis will be created.
-        discrete : bool
-            If True, the RDMs are discrete. If False, they are continuous.
-        num_bins : int
-            The number of bins to use for discretizing the RDMs if they are continuous.
-        labels : npt.NDArray
-            An array of labels corresponding to the data labels. This is used for setting tick labels.
+        labels : npt.NDArray, optional
+            The condition of each matrix row, with the rows of one condition next to each
+            other, as :class:`~cebra_lens.RDM` orders them. Each run of equal labels gets
+            one tick at its centre.
         titles : List[str]
             A list of titles for each RDM plot. The length of this list should match the length of `rdms`.
         metric : str
             The distance metric which was used for computing the RDMs. Default is 'correlation'.
-        dataset_label : str
-            The type of dataset being used for decoding (default is "visual").
         cmap : str
             The color map to use for the plotting (default is "viridis").
         figsize : Tuple[np.float64, np.float64]
@@ -1458,12 +1335,9 @@ class _RDMPlots:
         self,
         rdms: List[npt.NDArray],
         axis: Optional[matplotlib.axes.Axes],
-        discrete: bool = None,
-        num_bins: int = None,
         labels: npt.NDArray = None,
         titles: List[str] = None,
         metric: str = "Correlation",
-        dataset_label: str = None,
         cmap: str = "viridis",
         figsize: Tuple[np.float64, np.float64] = None,
     ):
@@ -1475,11 +1349,8 @@ class _RDMPlots:
 
         self.titles = titles
         self.metric = metric
-        self.discrete = discrete
-        self.dataset_label = dataset_label
         self.cmap = cmap
         self.figsize = figsize
-        self.num_bins = num_bins
         self.ax = self._define_ax(axis)
 
         if len(self.rdms) != len(self.titles):
@@ -1487,49 +1358,13 @@ class _RDMPlots:
                 "The two lists (rdms and titles) must have the same length."
             )
 
-        # Generate tick labels specific to the dataset
-        if dataset_label == "visual":
-            self.tick_labels = [str(i) for i in range(0, 930, 30)]
-        elif self.dataset_label == "HPC":
-            self.tick_positions = (
-                np.arange(0, 34, 2) / 10
-            )  # Ticks at 0, 0.2, 0.4,..., 1.6
-            self.tick_labels = [
-                "0.0",
-                "0.2",
-                "0.4",
-                "0.6",
-                "0.8",
-                "1.0",
-                "1.2",
-                "1.4",
-                "0.0",
-                "0.2",
-                "0.4",
-                "0.6",
-                "0.8",
-                "1.0",
-                "1.2",
-                "1.4",
-                "1.6",
-            ]
-
-        else:
-            if discrete is None:
-                raise ValueError(
-                    "If dataset_label is not 'visual' or 'HPC', discrete must be specified."
-                )
-            if discrete == False:
-                max_value = max(labels).item()
-                min_value = min(labels).item()
-                step_distance = (max_value - min_value) / self.num_bins
-                self.tick_labels = []
-                for i in range(num_bins + 1):
-                    lower_bin_border = round(min_value + i * step_distance, 2)
-                    self.tick_labels.append(str(lower_bin_border))
-
-            else:
-                self.tick_labels, _ = np.unique(labels, return_inverse=True)
+        self.tick_positions, self.tick_labels = [], []
+        if labels is not None:
+            labels = np.asarray(labels)
+            starts = np.flatnonzero(np.r_[True, labels[1:] != labels[:-1]])
+            ends = np.r_[starts[1:], len(labels)]
+            self.tick_positions = (starts + ends - 1) / 2
+            self.tick_labels = [str(label) for label in labels[starts]]
 
     def _define_ax(self, axis: Optional[matplotlib.axes.Axes]) -> matplotlib.axes.Axes:
         """Define the ax on which to generate the plot.
@@ -1553,90 +1388,31 @@ class _RDMPlots:
     def plot(self):
         """Handles plotting logic.
 
-        For different datasets, it sets the ticks and labels accordingly,
-        also depending on whether the RDMs are discrete or continuous.
+        Draws each RDM with one tick per condition when labels were given.
         """
 
         for i, rdm in enumerate(self.rdms):
             cax = self.ax[i].imshow(rdm, cmap=self.cmap, aspect="equal")
-            self.ax[i].set_title(self.titles[i], pad=10)
-
-            if self.dataset_label == "HPC":
-                # Set the x and y ticks
-                self.ax[i].set_xticks(
-                    self.tick_positions * len(rdm) // 1.6 / 2
-                )  # Scale ticks to the range of data
-                self.ax[i].set_yticks(
-                    self.tick_positions * len(rdm) // 1.6 / 2
-                )  # Same for y-axis
-
-                # Set the tick labels to show 0, 0.2, ..., 1.6
-                self.ax[i].set_xticklabels(self.tick_labels)
-                self.ax[i].set_yticklabels(self.tick_labels)
-                if i == 0:
-                    self.ax[i].text(
-                        -0.25,
-                        0.6,
-                        "Direction 1",
-                        color="black",
-                        fontsize=14,
-                        transform=self.ax[i].transAxes,
-                        rotation=90,
-                    )
-                    self.ax[i].text(
-                        -0.25,
-                        0.1,
-                        "Direction 2",
-                        color="black",
-                        fontsize=14,
-                        transform=self.ax[i].transAxes,
-                        rotation=90,
-                    )
-                self.ax[i].text(
-                    0.1,
-                    -0.25,
-                    "Direction 1",
-                    color="black",
-                    fontsize=14,
-                    transform=self.ax[i].transAxes,
-                )
-                self.ax[i].text(
-                    0.6,
-                    -0.25,
-                    "Direction 2",
-                    color="black",
-                    fontsize=14,
-                    transform=self.ax[i].transAxes,
-                )
-            else:
-                num_ticks = len(self.tick_labels)
-                if self.discrete == True:
-                    size = rdm.shape[0]
-                    num_categories = len(self.tick_labels)
-                    block_size = size / num_categories
-                    tick_positions = (
-                        np.arange(num_categories) + 0.5
-                    ) * block_size - 0.5
-
-                    self.ax[i].set_xticks(tick_positions)
-                    self.ax[i].set_yticks(tick_positions)
-                    self.ax[i].set_xticklabels(self.tick_labels)
-                    self.ax[i].set_yticklabels(self.tick_labels)
-                else:
-                    self.ax[i].set_xticks(np.linspace(0, rdm.shape[1] - 1, num_ticks))
-                    self.ax[i].set_yticks(np.linspace(0, rdm.shape[0] - 1, num_ticks))
-                    self.ax[i].set_xticklabels(self.tick_labels)
-                    self.ax[i].set_yticklabels(self.tick_labels)
-
             ax = self.ax[i]
-            tick_indices = np.linspace(
-                0, len(self.tick_labels) - 1, min(9, len(self.tick_labels)), dtype=int
-            )
-            labels = np.asarray(self.tick_labels)[tick_indices]
-            ax.set_xticks(
-                ax.get_xticks()[tick_indices], labels, rotation=45, ha="right"
-            )
-            ax.set_yticks(ax.get_yticks()[tick_indices], labels)
+            ax.set_title(self.titles[i], pad=10)
+            if len(self.tick_labels):
+                if len(self.tick_labels) != len(np.unique(self.tick_labels)) or (
+                    self.tick_positions[-1] >= len(rdm)
+                ):
+                    raise ValueError(
+                        "labels need one entry per matrix row, with the rows of a condition together."
+                    )
+                shown = np.linspace(
+                    0,
+                    len(self.tick_labels) - 1,
+                    min(9, len(self.tick_labels)),
+                    dtype=int,
+                )
+                labels = np.asarray(self.tick_labels)[shown]
+                ax.set_xticks(
+                    self.tick_positions[shown], labels, rotation=45, ha="right"
+                )
+                ax.set_yticks(self.tick_positions[shown], labels)
             _style_axes(ax)
 
         self.fig.suptitle("Representational Dissimilarity Matrix (RDM)", fontsize=20)
@@ -1653,12 +1429,9 @@ class _RDMPlots:
 
 def plot_rdm(
     rdms: Dict[str, List[npt.NDArray]],
-    labels: npt.NDArray,
-    discrete: bool = None,
-    num_bins: int = None,
+    labels: npt.NDArray = None,
     titles: Optional[List[str]] = None,
     metric: Optional[str] = "Correlation",
-    dataset_label: Optional[str] = "visual",
     cmap: Optional[str] = "viridis",
     figsize: Optional[Tuple[np.float64, np.float64]] = None,
     ax: Optional[matplotlib.axes.Axes] = None,
@@ -1668,19 +1441,13 @@ def plot_rdm(
     Args:
         rdms : Dict[str, List[npt.NDArray]]
             A dictionary containing for key a group name, a for values a list of models and for each layer their respective rdms and correlation to Oracle rdm matrix.
-        labels : npt.NDArray
-            An array of labels for the data points, used for tick labels. Default is None.
-        discrete : bool, optional
-            If True, the RDMs will be plotted with discrete tick labels. If False, continuous labels will be used. Default is None.
-        num_bins : int, optional
-            The number of bins to use for discrete tick labels if `discrete` is True. Default is None.
+        labels : npt.NDArray, optional
+            The condition of each matrix row, with the rows of a condition together. Each
+            condition gets one tick label. Default is None, no tick labels.
         titles : List[str]
             A list of titles for each RDM plot. The length of this list should match the length of `rdms`.
         metric : str, optional
             The metric used for the RDM, which will be displayed as the colorbar label. Default is "Normalized Euclidean distance".
-        dataset_label : str, optional
-            The label of the dataset, which determines the tick labels. Default is "visual".
-            Currently supported values are "visual" and "HPC".
         cmap : str, optional
             The color map to use for the plotting.
         figsize : Tuple[np.float64,np.float64], optional
@@ -1702,18 +1469,14 @@ def plot_rdm(
         from cebra_lens import plot_rdm
 
         matrix = np.array([[0.0, 0.8], [0.8, 0.0]])
-        plot_rdm([matrix], labels=np.array([0, 1]), discrete=True,
-                 dataset_label=None, titles=["Embedding"])
+        plot_rdm([matrix], labels=np.array([0, 1]), titles=["Embedding"])
     """
 
     return _RDMPlots(
         rdms=rdms,
         labels=labels,
-        discrete=discrete,
-        num_bins=num_bins,
         titles=titles,
         metric=metric,
-        dataset_label=dataset_label,
         cmap=cmap,
         figsize=figsize,
         axis=ax,
@@ -1723,11 +1486,8 @@ def plot_rdm(
 def plot_rdm_all(
     rdms: Dict[str, npt.NDArray],
     labels: npt.NDArray = None,
-    discrete: bool = None,
     titles: Optional[List[str]] = None,
-    num_bins: int = None,
     metric: Optional[str] = "Correlation",
-    dataset_label: Optional[str] = None,
     cmap: Optional[str] = "viridis",
     figsize: Optional[Tuple[np.float64, np.float64]] = None,
     ax: Optional[matplotlib.axes.Axes] = None,
@@ -1742,21 +1502,13 @@ def plot_rdm_all(
             A dictionary where the keys are group names and the values are lists of RDM
             matrices for each model in the group.
         labels : npt.NDArray, optional
-            An array of labels for the data points, used for tick labels. Default is None.
-        discrete : bool, optional
-            If True, the RDMs will be plotted with discrete tick labels. If False, continuous
-            labels will be used. Default is None.
+            The condition of each matrix row, see :func:`plot_rdm`. Default is None.
         titles : List[str], optional
             A list of titles for each RDM plot. The length of this list should match the
             number of RDMs in `rdms`. Default is None.
-        num_bins : int, optional
-            The number of bins to use for discrete tick labels if `discrete` is True.
-            Default is None.
         metric : str, optional
             The metric used for the RDM, which will be displayed as the colorbar label.
             Default is "Correlation".
-        dataset_label : str, optional
-            The label of the dataset, which determines the tick labels. Default is None.
         cmap : str, optional
             The color map to use for the plotting. Default is "viridis".
         figsize : Tuple[np.float64, np.float64], optional
@@ -1779,7 +1531,7 @@ def plot_rdm_all(
 
         matrix = np.array([[0.0, 0.8], [0.8, 0.0]])
         plot_rdm_all({"trained": [[(matrix, None)]]}, labels=np.array([0, 1]),
-                     discrete=True, titles=["Embedding"])
+                     titles=["Embedding"])
     """
     for key, data_list in rdms.items():
         for inner_list in data_list:
@@ -1788,11 +1540,8 @@ def plot_rdm_all(
             plot_rdm(
                 rdms=values,
                 labels=labels,
-                discrete=discrete,
-                num_bins=num_bins,
                 metric=metric,
                 titles=titles,
-                dataset_label=dataset_label,
                 cmap=cmap,
                 figsize=figsize,
                 ax=ax,

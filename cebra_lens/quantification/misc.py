@@ -1,8 +1,7 @@
 """misc functions like normalization and possibly others"""
 
 import warnings
-from random import sample
-from typing import List
+from typing import List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import numpy.typing as npt
@@ -27,222 +26,187 @@ def normalize_minmax(rdm: npt.NDArray) -> npt.NDArray:
     return (rdm - rdm_min) / (rdm_max - rdm_min)
 
 
-def discrete_binning(labels: npt.NDArray) -> npt.NDArray:
-    """Defines bins for discrete labels and the indices of the samples in each bin.
-
-    This function is used to create bins for discrete labels in RDM analysis and distance analysis.
-
-    Args:
-        labels : npt.NDArray
-            A NumPy array containing discrete labels, which can be of any numeric type.
-
-    Returns:
-        npt.NDArray
-            An array of shape (num_bins, num_samples) representing the indices of samples in each bin.
-    """
-    unique_labels, inverse_indices = np.unique(labels, return_inverse=True)
-    idxs_dict = {
-        unique_labels[i]: np.where(inverse_indices == i)[0]
-        for i in range(len(unique_labels))
-    }
-
-    min_count = min(len(idxs) for idxs in idxs_dict.values())
-    idxs = []
-    for label, ind in idxs_dict.items():
-        idxs.append(np.random.choice(ind, min_count, replace=False))
-
-    return np.array(idxs)
+LABEL_TYPES = ("continuous", "discrete")
 
 
-def continuous_binning(
-    data: torch.Tensor,
-    label: torch.Tensor,
-    dataset_label: str = None,
-    sample_mode: str = "sub_sample",
-    max_num_samples: int = 200,
-) -> npt.NDArray:
-    """Bins the training data based on the provided labels, creating indices for sampling.
+def _label_columns(labels) -> np.ndarray:
+    """The labels as a (samples, columns) array."""
+    if torch.is_tensor(labels):
+        labels = labels.detach().cpu().numpy()
+    labels = np.asarray(labels)
+    if labels.ndim == 1:
+        labels = labels[:, None]
+    if labels.ndim != 2:
+        raise ValueError(
+            f"Labels must have one row per sample and one column per label, got shape {labels.shape}."
+        )
+    return labels
 
-    Used to discretize a continuous input for RDM.
-    For non-specific datasets, the number of bins is determined empirically based on the data size, based on a heuristic of 0.005 * num_samples.
+
+def _infer_label_type(column: np.ndarray) -> str:
+    if column.dtype.kind == "b":
+        return "discrete"
+    try:
+        values = column.astype(float)
+    except (TypeError, ValueError):  # strings and other categories
+        return "discrete"
+    finite = values[np.isfinite(values)]
+    return "continuous" if np.any(finite != np.round(finite)) else "discrete"
+
+
+def label_types_of(
+    labels, label_types: Optional[Union[str, Sequence[str]]] = None
+) -> List[str]:
+    """The type of each label column, ``"continuous"`` or ``"discrete"``.
 
     Args:
-        data : torch.Tensor
-            The data array of shape (num_samples, num_features).
-        label : torch.Tensor
-            The array of labels corresponding to the data.
-        dataset_label : str, optional
-            The dataset type, either 'visual' or 'HPC'. Default is 'visual'. If None, it will do an empirical binning based on the data.
-        sample_mode : str, optional
-            If set to "sub" it will sample of subset of data (e.g. 200 samples per class as used in RDM), if "all" it will take all the training data (e.g. distance analysis).
-        max_num_samples : int
-            The maximum number of samples per bin allowed if the number of labels divided by the num_bins is bigger than 200
+        labels : array-like
+            One row per sample, one column per label (a 1D array is one label).
+        label_types : str or list of str, optional
+            The type of each column, or one type for all columns. By default each column
+            is inferred: numbers with a fractional part are continuous, and integers,
+            booleans, and strings are discrete. Pass ``"continuous"`` for integer-valued
+            quantities such as frame indices, which are otherwise read as categories.
 
     Returns:
-        npt.NDArray
-            An array of shape (num_bins, num_samples) representing the indices of samples in each bin.
+        List[str]
+            One type per label column.
+
+    Examples
+    --------
+    .. code-block:: python
+
+        import numpy as np
+        from cebra_lens.quantification.misc import label_types_of
+
+        frames = np.tile(np.arange(900), 2)
+        label_types_of(frames)                 # ["discrete"]
+        label_types_of(frames, "continuous")   # ["continuous"]
     """
+    columns = _label_columns(labels)
+    if label_types is None:
+        return [_infer_label_type(columns[:, i]) for i in range(columns.shape[1])]
+    if isinstance(label_types, str):
+        label_types = [label_types] * columns.shape[1]
+    label_types = list(label_types)
+    if len(label_types) != columns.shape[1] or not set(label_types) <= set(
+        LABEL_TYPES
+    ):
+        raise ValueError(
+            f"label_types needs 'continuous' or 'discrete' for each of the "
+            f"{columns.shape[1]} label columns, got {label_types}."
+        )
+    return label_types
 
-    num_bins = None
-    if dataset_label == "visual":
-        num_bins = 30
 
-        if sample_mode == "sub_sample":
-            num_samples = (
-                max_num_samples
-                if len(data) / num_bins >= max_num_samples
-                else int(len(data) / num_bins)
-            )
-        elif sample_mode == "all":
-            num_samples = int(len(data) / num_bins)
-        else:
-            raise NotImplementedError(
-                f"Sample mode {sample_mode} not yet implemented. Please use 'all' or 'sub_sample'."
-            )
+def _default_num_bins(num_samples: int) -> int:
+    if num_samples < 1000:
+        warnings.warn(
+            "Binning a continuous label of fewer than 1000 samples gives few, noisy bins. "
+            "Pass num_bins, or bin the label yourself and pass it as discrete.",
+            UserWarning,
+        )
+    return max(2, int(0.005 * num_samples))
 
-        step_distance = 30
-        idxs = np.zeros((num_bins, num_samples))
 
-        j = 0
-        for i in range(num_bins):
+def bin_labels(
+    labels,
+    label_types: Optional[Union[str, Sequence[str]]] = None,
+    num_bins: Optional[Union[int, Sequence[Optional[int]]]] = None,
+) -> Tuple[np.ndarray, List[str]]:
+    """Assign each sample to a condition.
 
-            full_idxs = np.where(
-                (label[:] >= j * step_distance) & (label[:] < (j + 1) * step_distance)
-            )[0]
+    A discrete column gives one condition per value. A continuous column is cut into
+    ``num_bins`` equal-width bins between its minimum and maximum. With several columns,
+    a condition is one combination of their values or bins, for example a position bin
+    and a running direction. Conditions are ordered by the first column, then the next.
 
-            if sample_mode == "sub_sample":
-                idxs[i, :] = sample(list(full_idxs), num_samples)
-            elif sample_mode == "all":
-                idxs[i, :] = list(full_idxs)
-            else:
-                raise NotImplementedError(
-                    f"Sample mode {sample_mode} not yet implemented. Please use 'all' or 'sub_sample'."
-                )
+    Args:
+        labels : array-like
+            One row per sample, one column per label (a 1D array is one label).
+        label_types : str or list of str, optional
+            ``"continuous"`` or ``"discrete"`` for each column, see :func:`label_types_of`.
+        num_bins : int or list, optional
+            The number of bins of each continuous column, or one number for all of them.
+            By default ``max(2, 0.005 * num_samples)``.
 
-            j = j + 1
+    Returns:
+        Tuple[np.ndarray, List[str]]
+            The condition index of each sample, and the name of each condition, such as
+            ``"0.2–0.4 | right"``. Combinations without samples are left out.
 
-    elif dataset_label == "HPC":
+    Examples
+    --------
+    .. code-block:: python
 
-        num_samples = 200
-        num_bins = 16
-        step_distance = 1.6 / num_bins * 2  # *2 for direction only
-        idxs = np.zeros((num_bins, num_samples))
+        import numpy as np
+        from cebra_lens.quantification.misc import bin_labels
 
-        j = 0
-        for i in range(num_bins):
-            if i < num_bins / 2:
-                direction = 1
-            else:
-                direction = 2
-            if i == num_bins / 2:
-                j = 0
-
-            full_idxs = np.where(
-                (label[:, 0] >= j * step_distance)
-                & (label[:, 0] < (j + 1) * step_distance)
-                & (label[:, direction] == 1)
-            )[0]
-
-            if sample_mode == "sub_sample":
-                idxs[i, :] = sample(list(full_idxs), num_samples)
-            elif sample_mode == "all":
-                idxs[i, :] = list(full_idxs)
-            else:
-                raise NotImplementedError(
-                    f"Sample mode {sample_mode} not yet implemented. Please use 'all' or 'sub_sample'."
-                )
-
-            j = j + 1
-
+        position = np.random.default_rng(0).uniform(0, 1.6, 1000)
+        direction = np.where(np.arange(1000) % 2, "left", "right")
+        labels = np.column_stack([position, direction]).astype(object)
+        labels[:, 0] = position
+        codes, names = bin_labels(labels, ["continuous", "discrete"], num_bins=8)
+    """
+    columns = _label_columns(labels)
+    types = label_types_of(columns, label_types)
+    continuous = [i for i, t in enumerate(types) if t == "continuous"]
+    if num_bins is None or isinstance(num_bins, (int, np.integer)):
+        num_bins = {i: num_bins for i in continuous}
     else:
-        if len(data) < 1000:
-            warnings.warn(
-                "Continuous binning is not recommended for datasets with less than 1000 samples. "
-                "Consider using discrete binning instead.",
-                UserWarning,
+        num_bins = list(num_bins)
+        if len(num_bins) != len(continuous):
+            raise ValueError(
+                f"num_bins needs one value per continuous column ({len(continuous)}), got {num_bins}."
             )
-        num_bins = int(
-            0.005 * len(data)
-        )  # 0.005 is a heuristic to get a reasonable number of bins for continuous data
-        if sample_mode == "sub_sample":
-            num_samples = (
-                max_num_samples
-                if len(data) / num_bins >= max_num_samples
-                else int(len(data) / num_bins)
-            )
-        elif sample_mode == "all":
-            num_samples = int(len(data) / num_bins)
+        num_bins = dict(zip(continuous, num_bins))
+
+    codes, names = [], []
+    for i, kind in enumerate(types):
+        column = columns[:, i]
+        if kind == "discrete":
+            values, code = np.unique(column, return_inverse=True)
+            names.append([str(v) for v in values])
         else:
-            raise NotImplementedError(
-                f"Sample mode {sample_mode} not yet implemented. Please use 'all' or 'sub_sample'."
-            )
+            values = column.astype(float)
+            bins = num_bins[i] or _default_num_bins(len(values))
+            edges = np.linspace(np.nanmin(values), np.nanmax(values), bins + 1)
+            code = np.digitize(values, edges[1:-1])  # the maximum falls in the last bin
+            names.append([f"{lo:.3g}–{hi:.3g}" for lo, hi in zip(edges, edges[1:])])
+        codes.append(np.ravel(code))
 
-        max_value = max(label).item()
-        min_value = min(label).item()
-        step_distance = (max_value - min_value) / num_bins
-
-        print("Binning continuous data for non-specific dataset:")
-        print(f"Number of bins: {num_bins}")
-        print(f"Step size between bins: {round(step_distance,2)}")
-        print("-----------------------------")
-        indices = []
-        for i in range(num_bins):
-            lower_bin_border = round(min_value + i * step_distance, 2)
-            higher_bin_border = round(min_value + (i + 1) * step_distance, 2)
-            full_idxs = np.where(
-                (label[:] >= lower_bin_border) & (label[:] < higher_bin_border)
-            )[0]
-            indices.append(full_idxs)
-
-        # Due do uneven number of samples in each bin, we will take the minimum number of samples from each bin, maybe need to discuss this further
-        min_ind = np.argmin([len(i) for i in indices])
-        num_samples = len(indices[min_ind])
-        print("Number of samples per bin:", num_samples)
-        idxs = np.zeros((num_bins, num_samples))
-        for i in range(num_bins):
-            idxs[i, :] = np.random.choice(indices[i], num_samples, replace=False)
-
-    return idxs.astype(int), num_bins
+    combinations, condition = np.unique(
+        np.stack(codes, axis=1), axis=0, return_inverse=True
+    )
+    condition_names = [
+        " | ".join(names[i][c] for i, c in enumerate(row)) for row in combinations
+    ]
+    return np.ravel(condition), condition_names
 
 
-def repetition_binning(
-    indices: npt.NDArray, data, dataset_label: str = "visual"
-) -> List[npt.NDArray]:
-    """Creates a list of indices for each repetition based on the provided indices and dataset label.
-
-    This is relevant for datasets where the labels are repeated over multiple samples, such as in the Allen visual dataset.
+def sample_conditions(
+    conditions: np.ndarray,
+    samples_per_condition: Optional[int] = None,
+    seed: int = 0,
+) -> List[np.ndarray]:
+    """The sample indices of each condition, in condition order.
 
     Args:
-        indices : npt.NDArray
-            An array of shape (num_bins, num_samples) representing the indices of samples in each bin.
-        data : npt.NDArray
-            The data array of shape (num_samples, num_features).
-        dataset_label : str, optional
-            The dataset type, either 'visual' or 'HPC'. Default is 'visual'. If None, it will do an empirical binning based on the data.
+        conditions : np.ndarray
+            The condition index of each sample, as :func:`bin_labels` returns.
+        samples_per_condition : int, optional
+            Draw the same number of samples from every condition: this many, or the size
+            of the smallest condition if that is smaller. By default every sample is kept.
+        seed : int
+            The seed of the draw.
 
     Returns:
-        List[npt.NDArray]
-            A list of indices for each repetition, where each element is an array of shape (num_bins, num_samples_per_rep).
+        List[np.ndarray]
+            One sorted array of sample indices per condition.
     """
-
-    if dataset_label == "visual":
-        samples_per_rep = 900
-        step = 30
-    elif dataset_label == "HPC":
-        raise NotImplementedError("Not yet implemented for HPC.")
-    else:
-        raise NotImplementedError(f"Not yet implemented for {dataset_label}.")
-
-    num_repetitions = data.shape[0] // samples_per_rep
-
-    repetition_idxs = []
-    # indices.shape = (num_bins, num_samples)
-    for i in range(indices.shape[0]):
-        repetition_bin_idxs = []
-
-        for j in range(num_repetitions):
-
-            repetition_bin_idxs.append(indices[i][j * step : (j + 1) * step])
-
-        repetition_idxs.append(repetition_bin_idxs)
-    return repetition_idxs
+    groups = [np.flatnonzero(conditions == c) for c in np.unique(conditions)]
+    if samples_per_condition is None:
+        return groups
+    count = min(samples_per_condition, min(len(g) for g in groups))
+    rng = np.random.default_rng(seed)
+    return [np.sort(rng.choice(g, count, replace=False)) for g in groups]

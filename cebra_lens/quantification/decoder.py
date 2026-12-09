@@ -7,16 +7,19 @@ import numpy.typing as npt
 import torch
 import torch as pt
 import torch.nn as nn
-from sklearn.metrics import accuracy_score, make_scorer, mean_absolute_error, r2_score
+from sklearn.metrics import (
+    accuracy_score,
+    make_scorer,
+    median_absolute_error,
+    r2_score,
+)
 from sklearn.model_selection import GridSearchCV
-from sklearn.utils.multiclass import type_of_target
 
 from cebra_lens import utils_plot, utils_wrapper
 
 from ..activations import get_activations_model
-from ..utils_allen import decoding_frames
-from ..utils_hpc import decoding_pos_dir
 from .base import _BaseMetric
+from .misc import label_types_of
 
 # NOTE(eloise): resampling, subsampling and supervised model architecture is still not supported
 #              checked via '''supported_model_architectures()''' function.
@@ -27,6 +30,7 @@ class DecodeResult(NamedTuple):
     per_label_error: List[float]
     per_label_score: List[float]
     label_types: List[str]  # for each label either regression or classification
+    predictions: Optional[npt.NDArray] = None  # (n_test, n_labels), for custom scores
 
 
 def decoding(
@@ -34,11 +38,12 @@ def decoding(
     embedding_test: pt.tensor,
     train_label: npt.NDArray,
     test_label: npt.NDArray,
+    label_types: Optional[Union[str, List[str]]] = None,
 ) -> DecodeResult:
     """Decode embeddings with a KNN hyperparameter search for each label.
 
-    The search scores continuous labels using R² and discrete labels using
-    classification accuracy.
+    Each column of the labels is one target. The search scores regression
+    targets using R² and classification targets using accuracy.
 
     Parameters
     ----------
@@ -50,14 +55,20 @@ def decoding(
         Labels corresponding to the training embeddings.
     test_label : numpy.ndarray
         Labels corresponding to the test embeddings.
+    label_types : str or list of str, optional
+        ``"continuous"`` (decoded by regression) or ``"discrete"`` (decoded by
+        classification) for each label column, or one type for all. Inferred by
+        default, which reads any integer-valued column, such as frame indices,
+        as discrete, so pass ``"continuous"`` for those.
 
     Returns
     -------
     DecodeResult
         Contains the overall score (R² for all-regression targets, accuracy
         for all-classification targets, or None for mixed targets), per-label
-        errors (mean absolute error or one minus accuracy), per-label scores,
-        and the task type for each label.
+        errors (median absolute error or one minus accuracy), per-label scores,
+        the task of each label (``"regression"`` or ``"classification"``), and
+        the test predictions.
 
     Examples
     --------
@@ -80,34 +91,30 @@ def decoding(
     if test_label.ndim == 1:
         test_label = test_label[:, None]
     num_labels = train_label.shape[1]
-    # type_of_target check if each label is continuous (float) or discrete (int) and may return:
-    #  - "continuous"             → 1D float array (single‐output regression)
-    #  - "continuous‑multioutput" → 2D float array (multi‑output regression)
-    #  - "binary"/"multiclass"    → 1D int array (classification)
-    # Since we immediately split into 1D columns, we only ever see "continuous" vs classification types
-
-    raw_types = [type_of_target(train_label[:, i]) for i in range(num_labels)]
-    label_types = [
-        (
-            "regression" if t == "continuous" else "classification"
-        )  # covers "binary"/"multiclass"/etc.
-        for t in raw_types
-    ]
-    is_reg = [mode == "regression" for mode in label_types]
+    # A continuous label is decoded by regression, a discrete one by classification.
+    is_reg = [t == "continuous" for t in label_types_of(train_label, label_types)]
+    label_types = ["regression" if reg else "classification" for reg in is_reg]
 
     # for each label find another K
     candidates = np.arange(1, 11) ** 2
     param_grid = {"n_neighbors": candidates[candidates <= len(train_label) // 2]}
 
-    predictions, test_labels_err, test_labels_score = [], [], []
+    predictions, targets, coded = [], [], []
+    test_labels_err, test_labels_score = [], []
     for i in range(num_labels):
         train_label_i = train_label[:, i]
         test_label_i = test_label[:, i]
 
-        if not is_reg[i]:
-            # Cast discrete (binary/multiclass) labels to int64 so KNNDecoder runs classification
-            train_label_i = train_label_i.astype(np.int64)
-            test_label_i = test_label_i.astype(np.int64)
+        if is_reg[i]:
+            train_label_i = train_label_i.astype(float)
+            test_label_i = test_label_i.astype(float)
+        else:
+            # Class indices, so KNNDecoder classifies any labels, strings included.
+            classes, codes = np.unique(
+                np.concatenate([train_label_i, test_label_i]), return_inverse=True
+            )
+            codes = np.ravel(codes).astype(np.int64)
+            train_label_i, test_label_i = codes[: len(train_label)], codes[len(train_label) :]
 
         # Choose scorer based on regression vs. classification
         scorer = make_scorer(r2_score) if is_reg[i] else make_scorer(accuracy_score)
@@ -122,9 +129,11 @@ def decoding(
         gs.fit(embedding_train, train_label_i)
         pred_label = gs.best_estimator_.predict(embedding_test)
 
-        predictions.append(pred_label)
+        targets.append(test_label_i)
+        coded.append(pred_label)
+        predictions.append(pred_label if is_reg[i] else classes[pred_label])
         if is_reg[i]:
-            test_labels_err.append(mean_absolute_error(test_label_i, pred_label))
+            test_labels_err.append(median_absolute_error(test_label_i, pred_label))
             test_labels_score.append(r2_score(test_label_i, pred_label))
         else:
             # Class labels are categorical, so “prediction – true_label” has no meaningful numeric distance.
@@ -133,13 +142,13 @@ def decoding(
             test_labels_err.append(1.0 - acc)
             test_labels_score.append(acc)
 
-    predictions = np.stack(np.array(predictions), axis=1)
+    predictions = np.column_stack(predictions)
     # only compute a global score if all labels use the same mode;
     # if regression + classification labels are mixed, overall score will be None
     if all(is_reg):
-        test_score = r2_score(test_label, predictions)
+        test_score = r2_score(np.column_stack(targets), np.column_stack(coded))
     elif not any(is_reg):
-        test_score = accuracy_score(test_label.ravel(), predictions.ravel())
+        test_score = accuracy_score(np.concatenate(targets), np.concatenate(coded))
     else:
         test_score = None
 
@@ -148,6 +157,7 @@ def decoding(
         per_label_error=test_labels_err,
         per_label_score=test_labels_score,
         label_types=label_types,
+        predictions=predictions,
     )
 
 
@@ -170,8 +180,8 @@ class Decoding(_BaseMetric):
             Test targets. For unified solvers, pass one array per session.
         session_id : int, optional
             The session ID for multi-session models. For single-session no need to input it.
-        dataset_label : str, optional
-            The type of dataset being used for decoding.
+        label_types : str or list of str, optional
+            ``"continuous"`` or ``"discrete"`` for each label column, see :func:`decoding`.
         layer_type : Type[nn.Module]
             The type of layer to extract activations from. Defaults to None, meaning activations will be extracted from all layers.
         train_alignment_labels, test_alignment_labels : list of arrays, optional
@@ -187,7 +197,7 @@ class Decoding(_BaseMetric):
         test_data: torch.Tensor,
         test_label: npt.NDArray,
         session_id: int = 0,
-        dataset_label: str = None,
+        label_types: Optional[Union[str, List[str]]] = None,
         layer_type: Optional[Type[nn.Module]] = nn.Conv1d,
         *,
         train_alignment_labels=None,
@@ -199,7 +209,7 @@ class Decoding(_BaseMetric):
         self.test_label = test_label
         self.test_data = test_data
         self.session_id = session_id
-        self.dataset_label = dataset_label
+        self.label_types = label_types
         self.layer_type = layer_type
         self.train_alignment_labels = (
             train_label if train_alignment_labels is None else train_alignment_labels
@@ -219,7 +229,7 @@ class Decoding(_BaseMetric):
         """
         print("The decoding analysis initialized with the following parameters:")
         print(f"Session ID: {self.session_id}")
-        print(f"Dataset label: {self.dataset_label}")
+        print(f"Label types: {self.label_types or 'inferred'}")
         print(f"Layer type: {self.layer_type}")
         # print(f"Output only: {self.output_only}")
         # if self.output_only:
@@ -242,27 +252,9 @@ class Decoding(_BaseMetric):
         train_label: npt.NDArray,
         embedding_test: npt.NDArray,
         test_label: npt.NDArray,
-        dataset_label: str = None,
-    ) -> Union[DecodeResult, np.ndarray]:
-        """Decode a model by choosing the appropriate function base on the dataset.
-
-        Args:
-            embedding_train : npt.NDArray
-                The part of the output embedding to use as training for the decoding.
-            train_label : npt.NDArray
-                The true labels corresponding to the training data.
-            embedding_test : npt.NDArray
-                The part of the output embedding to use as testing for the decoding.
-            test_label : npt.NDArray
-                The true labels corresponding to the validation data.
-            dataset_label : str, optional
-                The type of dataset being used for decoding.
-
-        Returns:
-            npt.NDArray
-                Array containing the decoding results based on the given embeddings and labels. Has different structure depending on the dataset used: e.g. 1D array of structure test_score, pos_test_err, pos_test_score for HPC dataset, or test_score, test_err, test_acc for Allen visual dataset.
-
-        """
+    ) -> DecodeResult:
+        """Decode one pair of train and test embeddings with :func:`decoding`, transposing
+        embeddings stored as (features, samples)."""
         train_label, test_label = _as_numpy(train_label), _as_numpy(test_label)
         embedding_train = _as_numpy(embedding_train)
         embedding_test = _as_numpy(embedding_test)
@@ -274,29 +266,13 @@ class Decoding(_BaseMetric):
             test_label
         ):
             raise ValueError("Decoding requires one target row per embedding row.")
-
-        if dataset_label == "visual":
-            results = decoding_frames(
-                embedding_train=embedding_train,
-                train_label=train_label,
-                embedding_test=embedding_test,
-                test_label=test_label,
-            )
-        elif dataset_label == "HPC":
-            results = decoding_pos_dir(
-                embedding_train=embedding_train,
-                embedding_test=embedding_test,
-                train_label=train_label,
-                test_label=test_label,
-            )
-        else:
-            results: DecodeResult = decoding(
-                embedding_train=embedding_train,
-                embedding_test=embedding_test,
-                train_label=train_label,
-                test_label=test_label,
-            )
-        return results
+        return decoding(
+            embedding_train=embedding_train,
+            embedding_test=embedding_test,
+            train_label=train_label,
+            test_label=test_label,
+            label_types=self.label_types,
+        )
 
     def compute(
         self,
@@ -333,9 +309,7 @@ class Decoding(_BaseMetric):
             test_labels = test_labels[self.session_id]
 
         def decode_pair(train, test):
-            return self._decode(
-                train, train_labels, test, test_labels, self.dataset_label
-            )
+            return self._decode(train, train_labels, test, test_labels)
 
         if output_only:
             train = utils_wrapper.transform(
@@ -402,7 +376,7 @@ class Decoding(_BaseMetric):
         self,
         results_dict: Dict[str, Dict[int, DecodeResult]],
         title: str = "Decoding by layer",
-        label: int = None,
+        label: int = 0,
         figsize: tuple = (15, 5),
         palette: str = "hls",
         plot_error: bool = False,
@@ -416,13 +390,13 @@ class Decoding(_BaseMetric):
             title : str, optional
                 The title of the plot. Default is "Decoding by layer".
             label : int, optional
-                The label to plot. This is relevant only if the dataset label is not specified.
+                The index of the label column to plot. Default is 0.
             figsize : tuple, optional
                 The size of the figure to plot. Default is (15, 5).
             palette : str, optional
                 The color palette to use for the plot. Default is "hls".
             plot_error : bool, optional
-                Whether to plot the error score. Default is False, meaning the R^2 score will be plotted. This is relevant only if the dataset label is not specified.
+                Whether to plot the error. Default is False, meaning the score (R² or accuracy) will be plotted.
             ax : Optional[matplotlib.axes.Axes], optional
                 The axes to plot on. If None, a new figure and axes will be created. Default is None.
 
@@ -439,13 +413,6 @@ class Decoding(_BaseMetric):
             decoder.plot({"trained": [layer_scores]}, label=0)
         """
 
-        if self.dataset_label is None:
-            if label is None:
-                raise ValueError(
-                    "If dataset_label is not specified, label must be provided to plot ",
-                    "the decoding scores for specified label.",
-                )
-
         num_models = len(results_dict)
 
         # pick the first model's results and count its layers
@@ -459,7 +426,6 @@ class Decoding(_BaseMetric):
             return utils_plot.plot_decoding(
                 results_dict,
                 palette,
-                self.dataset_label,
                 label,
                 plot_error,
                 ax,
@@ -470,7 +436,6 @@ class Decoding(_BaseMetric):
             return utils_plot.plot_layer_decoding(
                 results_dict,
                 title,
-                self.dataset_label,
                 label,
                 plot_error=plot_error,
                 figsize=figsize,

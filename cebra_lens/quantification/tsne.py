@@ -101,7 +101,6 @@ class Tsne(_BaseMetric):
         embeddings: Union[Dict[str, List[npt.NDArray]], List[npt.NDArray]],
         labels: npt.NDArray,
         sample_plot: int = 200,
-        dataset_label: str = None,
         group_name: str = "t-SNE",
         ax: Optional[matplotlib.axes.Axes] = None,
         **kwargs: dict,
@@ -115,8 +114,6 @@ class Tsne(_BaseMetric):
                 The labels corresponding to the embeddings, used for coloring the points in the plot.
             sample_plot : int, optional
                 The number of samples to plot. Default is 200.
-            dataset_label : str, optional
-                Optional dataset name for dataset-specific coloring. Default is None.
             group_name : str, optional
                 The name of the group for which the embeddings are plotted. Default is "t-SNE".
             ax : Optional[matplotlib.axes.Axes], optional
@@ -139,7 +136,6 @@ class Tsne(_BaseMetric):
             data=embeddings,
             labels=labels,
             group_name=group_name,
-            dataset_label=dataset_label,
             sample_plot=sample_plot,
             ax=ax,
             **kwargs,

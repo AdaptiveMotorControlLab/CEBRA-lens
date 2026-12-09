@@ -35,8 +35,9 @@ environment, then run the small example in the
 ## Capture representations and choose an analysis
 
 Pass a fitted CEBRA model and your evaluation data to capture its named layers
-and final embedding. Reuse the same arrays for multiple analyses. The
-`get_data()` loader is available for the bundled demos.
+and final embedding. Reuse the same arrays for multiple analyses. CEBRA-Lens
+does not load data: pass your own arrays, or load the demo datasets with
+`cebra.datasets.init()` as the demo notebooks do.
 
 ```python
 import cebra_lens as lens
@@ -62,7 +63,7 @@ inputs = representations.layers["input"]
 similarity = lens.CKA().compare(inputs, embedding)
 
 model_runs = {"model": representations.select_layers("input", "embedding")}
-rdm_metric = lens.RDM(inputs, labels, is_discrete_labels=True)
+rdm_metric = lens.RDM(inputs, labels, label_types="discrete")
 rdms = lens.compute_metric(model_runs, rdm_metric)
 lens.plot_metric(rdms, rdm_metric, titles=["Input", "Embedding"])
 ```
@@ -83,8 +84,11 @@ inference.
 ## 🦓🔍 Analysis methods
 
 - **Decoding.** Evaluate a KNN decoder on held-out data for a selected layer.
-  Get per-target scores and errors, using R² and mean absolute error for
-  regression or accuracy and misclassification rate for classification.
+  Get per-target scores, errors, and predictions, using R² and median absolute
+  error for regression or accuracy and misclassification rate for
+  classification. Each label column is one target; `label_types` names each
+  as regression or classification, since integer-valued targets such as frame
+  indices are otherwise decoded as classes.
 - **Layer visualization.** Plot individual unit activations, the first three
   embedding coordinates, or a t-SNE projection. [t-SNE analysis](https://arxiv.org/abs/2201.00005)
 - **Centered Kernel Alignment (CKA).** Compare the geometry of layers on
@@ -94,6 +98,19 @@ inference.
   based on their conditions. [Representational similarity analysis](https://www.frontiersin.org/journals/systems-neuroscience/articles/10.3389/neuro.06.004.2008/full)
 - **Distance metrics.** Measure how representations vary within condition
   bins, between bins, or across repeated stimulus presentations.
+
+Decoding, RDMs, and distances read each label column as `"continuous"` or
+`"discrete"`. RDMs and distances group samples into conditions: one per value
+of a discrete column, and `num_bins` equal-width bins of a continuous one.
+Several columns combine into joint conditions, such as position bins by
+running direction. Pass `label_types` when the inferred type is wrong:
+integer-valued labels such as frame indices are otherwise read as discrete.
+
+```python
+lens.RDM(inputs, frames, label_types="continuous", num_bins=30)
+lens.Distance(inputs, frames, label_types="continuous", num_bins=30,
+              distance_label="interrep", repetitions=movie_repeat)
+```
 
 See the [metrics API](docs/docs/api/metrics.rst) and
 [custom metric template](docs/docs/examples/metric_template.md).
